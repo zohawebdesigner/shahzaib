@@ -21,6 +21,24 @@ get_header();
                 <h2 class="contact__form-title">Send Us a Message</h2>
                 <p class="contact__form-subtitle">Fill in the form below and we'll get back to you as soon as possible.</p>
 
+                <?php
+                /**
+                 * Contact form plugin shortcode area.
+                 * When WPForms or Contact Form 7 is configured, place the shortcode
+                 * in a WordPress page using this template, or uncomment the line below:
+                 *
+                 * echo do_shortcode( '[wpforms id="YOUR_FORM_ID"]' );
+                 * -- or --
+                 * echo do_shortcode( '[contact-form-7 id="YOUR_FORM_ID" title="Contact"]' );
+                 *
+                 * Once the plugin form is working, the custom form below can be removed.
+                 */
+                $contact_shortcode = get_option( 'vehicle_contact_form_shortcode', '' );
+                if ( ! empty( $contact_shortcode ) ) :
+                    echo do_shortcode( wp_kses_post( $contact_shortcode ) );
+                else :
+                ?>
+
                 <div class="form-message" id="contactMessage" role="alert" aria-live="polite"></div>
 
                 <form class="contact-form" id="vehicle-contact-form" novalidate>
@@ -50,6 +68,8 @@ get_header();
                         <span class="btn__spinner"></span>
                     </button>
                 </form>
+
+                <?php endif; ?>
             </div>
 
             <!-- Contact Info -->

@@ -355,6 +355,20 @@ function vehicle_register_settings() {
         'general',
         'default'
     );
+
+    register_setting( 'general', 'vehicle_contact_form_shortcode', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'wp_kses_post',
+        'default'           => '',
+    ) );
+
+    add_settings_field(
+        'vehicle_contact_form_shortcode',
+        'Contact Form Shortcode',
+        'vehicle_render_contact_form_setting',
+        'general',
+        'default'
+    );
 }
 add_action( 'admin_init', 'vehicle_register_settings' );
 
@@ -386,6 +400,16 @@ function vehicle_render_product_setting() {
     echo '</select>';
     echo '<p class="description">Select the WooCommerce product that represents a vehicle history report. Create the product manually in WooCommerce &gt; Products first.</p>';
 }
+
+function vehicle_render_contact_form_setting() {
+    $shortcode = get_option( 'vehicle_contact_form_shortcode', '' );
+    printf(
+        '<input type="text" name="vehicle_contact_form_shortcode" value="%s" class="regular-text" placeholder="[wpforms id=&quot;123&quot;]" />',
+        esc_attr( $shortcode )
+    );
+    echo '<p class="description">Paste the WPForms or Contact Form 7 shortcode here. Leave blank to use the built-in contact form.</p>';
+}
+
 
 function vehicle_admin_notice_no_product() {
     if ( ! class_exists( 'WooCommerce' ) ) {
