@@ -11,6 +11,7 @@ define( 'VEHICLE_THEME_VERSION', '1.0.0' );
 define( 'VEHICLE_THEME_DIR', get_template_directory() );
 define( 'VEHICLE_THEME_URI', get_template_directory_uri() );
 
+
 /* ── Theme Setup ── */
 function vehicle_theme_setup() {
     add_theme_support( 'title-tag' );
@@ -19,15 +20,15 @@ function vehicle_theme_setup() {
     add_theme_support( 'woocommerce' );
 
     register_nav_menus( array(
-        'primary'   => __( 'Primary Menu', 'vehicle-custom' ),
-        'footer'    => __( 'Footer Menu', 'vehicle-custom' ),
+        'primary' => __( 'Primary Menu', 'vehicle-custom' ),
+        'footer'  => __( 'Footer Menu', 'vehicle-custom' ),
     ) );
 }
 add_action( 'after_setup_theme', 'vehicle_theme_setup' );
 
+
 /* ── Enqueue Styles & Scripts ── */
 function vehicle_enqueue_assets() {
-    // Google Fonts — Poppins + Barlow Condensed
     wp_enqueue_style(
         'vehicle-google-fonts',
         'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&display=swap',
@@ -35,7 +36,6 @@ function vehicle_enqueue_assets() {
         null
     );
 
-    // Main stylesheet
     wp_enqueue_style(
         'vehicle-main-style',
         VEHICLE_THEME_URI . '/assets/css/main.css',
@@ -43,7 +43,6 @@ function vehicle_enqueue_assets() {
         VEHICLE_THEME_VERSION
     );
 
-    // WordPress default stylesheet
     wp_enqueue_style(
         'vehicle-style',
         get_stylesheet_uri(),
@@ -51,7 +50,6 @@ function vehicle_enqueue_assets() {
         VEHICLE_THEME_VERSION
     );
 
-    // GSAP from CDN
     wp_enqueue_script(
         'gsap',
         'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js',
@@ -68,7 +66,6 @@ function vehicle_enqueue_assets() {
         true
     );
 
-    // Main JS
     wp_enqueue_script(
         'vehicle-main-js',
         VEHICLE_THEME_URI . '/assets/js/main.js',
@@ -76,24 +73,35 @@ function vehicle_enqueue_assets() {
         VEHICLE_THEME_VERSION,
         true
     );
+
+    wp_localize_script( 'vehicle-main-js', 'vehicleAjax', array(
+        'ajaxUrl'            => admin_url( 'admin-ajax.php' ),
+        'signupNonce'        => wp_create_nonce( 'vehicle_signup' ),
+        'loginNonce'         => wp_create_nonce( 'vehicle_login' ),
+        'contactNonce'       => wp_create_nonce( 'vehicle_contact' ),
+        'forgotNonce'        => wp_create_nonce( 'vehicle_forgot_password' ),
+        'addToCartNonce'     => wp_create_nonce( 'vehicle_add_to_cart' ),
+        'isLoggedIn'         => is_user_logged_in(),
+        'loginUrl'           => home_url( '/login' ),
+        'signupUrl'          => home_url( '/signup' ),
+        'homeUrl'            => home_url( '/' ),
+        'checkoutUrl'        => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
+    ) );
 }
 add_action( 'wp_enqueue_scripts', 'vehicle_enqueue_assets' );
 
-/* ── WooCommerce Support ── */
-function vehicle_woocommerce_support() {
-    add_theme_support( 'woocommerce' );
-}
-add_action( 'after_setup_theme', 'vehicle_woocommerce_support' );
 
 /* ── Custom Page Templates ── */
 function vehicle_add_page_templates( $templates ) {
-    $templates['page-about.php']   = 'About Us';
-    $templates['page-contact.php'] = 'Contact';
-    $templates['page-login.php']   = 'Login';
-    $templates['page-signup.php']  = 'Sign Up';
+    $templates['page-about.php']           = 'About Us';
+    $templates['page-contact.php']         = 'Contact';
+    $templates['page-login.php']           = 'Login';
+    $templates['page-signup.php']          = 'Sign Up';
+    $templates['page-forgot-password.php'] = 'Forgot Password';
     return $templates;
 }
 add_filter( 'theme_page_templates', 'vehicle_add_page_templates' );
+
 
 /* ── Body Classes ── */
 function vehicle_body_classes( $classes ) {
@@ -104,8 +112,470 @@ function vehicle_body_classes( $classes ) {
 }
 add_filter( 'body_class', 'vehicle_body_classes' );
 
+
 /* ── Excerpt Length ── */
 function vehicle_excerpt_length( $length ) {
     return 20;
 }
 add_filter( 'excerpt_length', 'vehicle_excerpt_length' );
+
+
+/* ═══════════════════════════════════════════
+   AUTHENTICATION — AJAX HANDLERS
+   ═══════════════════════════════════════════ */
+
+/* ── Signup ── */
+function vehicle_handle_signup() {
+    check_ajax_referer( 'vehicle_signup', 'nonce' );
+
+    $first_name       = sanitize_text_field( wp_unslash( $_POST['first_name'] ?? '' ) );
+    $last_name        = sanitize_text_field( wp_unslash( $_POST['last_name'] ?? '' ) );
+    $username         = sanitize_user( wp_unslash( $_POST['username'] ?? '' ) );
+    $email            = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+    $password         = $_POST['password'] ?? '';
+    $password_confirm = $_POST['password_confirm'] ?? '';
+
+    if ( empty( $first_name ) || empty( $last_name ) || empty( $username ) || empty( $email ) || empty( $password ) ) {
+        wp_send_json_error( array( 'message' => 'All fields are required.' ) );
+    }
+
+    if ( strlen( $username ) < 3 ) {
+        wp_send_json_error( array( 'message' => 'Username must be at least 3 characters.' ) );
+    }
+
+    if ( ! is_email( $email ) ) {
+        wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
+    }
+
+    if ( strlen( $password ) < 8 ) {
+        wp_send_json_error( array( 'message' => 'Password must be at least 8 characters.' ) );
+    }
+
+    if ( $password !== $password_confirm ) {
+        wp_send_json_error( array( 'message' => 'Passwords do not match.' ) );
+    }
+
+    if ( username_exists( $username ) ) {
+        wp_send_json_error( array( 'message' => 'This username is already taken.' ) );
+    }
+
+    if ( email_exists( $email ) ) {
+        wp_send_json_error( array( 'message' => 'An account with this email already exists.' ) );
+    }
+
+    $user_id = wp_create_user( $username, $password, $email );
+
+    if ( is_wp_error( $user_id ) ) {
+        wp_send_json_error( array( 'message' => $user_id->get_error_message() ) );
+    }
+
+    wp_update_user( array(
+        'ID'         => $user_id,
+        'first_name' => $first_name,
+        'last_name'  => $last_name,
+    ) );
+
+    $creds = array(
+        'user_login'    => $username,
+        'user_password' => $password,
+        'remember'      => true,
+    );
+    $signon = wp_signon( $creds, is_ssl() );
+
+    if ( is_wp_error( $signon ) ) {
+        wp_send_json_success( array(
+            'message'  => 'Account created. Please log in.',
+            'redirect' => home_url( '/login' ),
+        ) );
+    }
+
+    wp_set_current_user( $user_id );
+
+    wp_send_json_success( array(
+        'message'  => 'Account created successfully! Redirecting…',
+        'redirect' => home_url( '/' ),
+    ) );
+}
+add_action( 'wp_ajax_nopriv_vehicle_signup', 'vehicle_handle_signup' );
+
+
+/* ── Login ── */
+function vehicle_handle_login() {
+    check_ajax_referer( 'vehicle_login', 'nonce' );
+
+    $login    = sanitize_text_field( wp_unslash( $_POST['login'] ?? '' ) );
+    $password = $_POST['password'] ?? '';
+    $remember = ! empty( $_POST['remember'] );
+
+    if ( empty( $login ) || empty( $password ) ) {
+        wp_send_json_error( array( 'message' => 'Please enter your username or email and password.' ) );
+    }
+
+    $creds = array(
+        'user_login'    => $login,
+        'user_password' => $password,
+        'remember'      => $remember,
+    );
+
+    $user = wp_signon( $creds, is_ssl() );
+
+    if ( is_wp_error( $user ) ) {
+        $code = $user->get_error_code();
+        if ( in_array( $code, array( 'invalid_username', 'invalid_email' ), true ) ) {
+            wp_send_json_error( array( 'message' => 'No account found with that username or email.' ) );
+        }
+        wp_send_json_error( array( 'message' => 'Incorrect password. Please try again.' ) );
+    }
+
+    wp_set_current_user( $user->ID );
+
+    wp_send_json_success( array(
+        'message'  => 'Login successful! Redirecting…',
+        'redirect' => home_url( '/' ),
+    ) );
+}
+add_action( 'wp_ajax_nopriv_vehicle_login', 'vehicle_handle_login' );
+
+
+/* ── Forgot Password ── */
+function vehicle_handle_forgot_password() {
+    check_ajax_referer( 'vehicle_forgot_password', 'nonce' );
+
+    $email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+
+    if ( empty( $email ) || ! is_email( $email ) ) {
+        wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
+    }
+
+    $generic_msg = 'If an account exists with that email, we\'ve sent a password reset link.';
+
+    $user = get_user_by( 'email', $email );
+    if ( ! $user ) {
+        wp_send_json_success( array( 'message' => $generic_msg ) );
+        return;
+    }
+
+    $key = get_password_reset_key( $user );
+
+    if ( is_wp_error( $key ) ) {
+        wp_send_json_error( array( 'message' => 'Could not generate reset link. Please try again later.' ) );
+    }
+
+    $reset_url = network_site_url( 'wp-login.php?action=rp&key=' . $key . '&login=' . rawurlencode( $user->user_login ), 'login' );
+
+    $subject = 'Password Reset — ' . get_bloginfo( 'name' );
+    $body    = '<p>Hello ' . esc_html( $user->first_name ?: $user->user_login ) . ',</p>';
+    $body   .= '<p>We received a request to reset your password. Click the link below to set a new one:</p>';
+    $body   .= '<p><a href="' . esc_url( $reset_url ) . '">Reset Your Password</a></p>';
+    $body   .= '<p>If you didn\'t request this, you can safely ignore this email.</p>';
+    $body   .= '<p>— ' . get_bloginfo( 'name' ) . '</p>';
+
+    $headers = array( 'Content-Type: text/html; charset=UTF-8' );
+    wp_mail( $user->user_email, $subject, $body, $headers );
+
+    wp_send_json_success( array( 'message' => $generic_msg ) );
+}
+add_action( 'wp_ajax_nopriv_vehicle_forgot_password', 'vehicle_handle_forgot_password' );
+
+
+/* ── Contact Form ── */
+function vehicle_handle_contact() {
+    check_ajax_referer( 'vehicle_contact', 'nonce' );
+
+    $name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+    $email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+    $subject = sanitize_text_field( wp_unslash( $_POST['subject'] ?? 'Website Enquiry' ) );
+    $message = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
+
+    if ( empty( $name ) || empty( $email ) || empty( $message ) ) {
+        wp_send_json_error( array( 'message' => 'Please fill in all required fields.' ) );
+    }
+
+    if ( ! is_email( $email ) ) {
+        wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
+    }
+
+    $to      = get_option( 'admin_email' );
+    $headers = array(
+        'Content-Type: text/html; charset=UTF-8',
+        'Reply-To: ' . $name . ' <' . $email . '>',
+    );
+
+    $body  = '<h2>New Contact Enquiry</h2>';
+    $body .= '<p><strong>Name:</strong> ' . esc_html( $name ) . '</p>';
+    $body .= '<p><strong>Email:</strong> ' . esc_html( $email ) . '</p>';
+    $body .= '<p><strong>Subject:</strong> ' . esc_html( $subject ) . '</p>';
+    $body .= '<p><strong>Message:</strong></p>';
+    $body .= '<p>' . nl2br( esc_html( $message ) ) . '</p>';
+
+    $sent = wp_mail( $to, 'Contact: ' . $subject, $body, $headers );
+
+    if ( ! $sent ) {
+        wp_send_json_error( array( 'message' => 'There was a problem sending your message. Please try again or email us directly.' ) );
+    }
+
+    wp_send_json_success( array( 'message' => 'Thank you! Your message has been sent. We\'ll be in touch shortly.' ) );
+}
+add_action( 'wp_ajax_vehicle_contact', 'vehicle_handle_contact' );
+add_action( 'wp_ajax_nopriv_vehicle_contact', 'vehicle_handle_contact' );
+
+
+/* ═══════════════════════════════════════════
+   WOOCOMMERCE — PRODUCT & ORDER INTEGRATION
+   ═══════════════════════════════════════════ */
+
+/* ── Create Report Product on Theme Activation ── */
+function vehicle_create_report_product() {
+    if ( ! class_exists( 'WooCommerce' ) ) {
+        return;
+    }
+
+    $existing_id = get_option( 'vehicle_report_product_id' );
+    if ( $existing_id && get_post_status( $existing_id ) === 'publish' ) {
+        return;
+    }
+
+    $product = new WC_Product_Simple();
+    $product->set_name( 'Vehicle History Report' );
+    $product->set_slug( 'vehicle-history-report' );
+    $product->set_regular_price( '9.99' );
+    $product->set_description( 'A comprehensive vehicle history report for your chosen UK registration number. Our team will manually prepare and deliver your report.' );
+    $product->set_short_description( 'Detailed vehicle history report delivered to your email.' );
+    $product->set_status( 'publish' );
+    $product->set_catalog_visibility( 'hidden' );
+    $product->set_sold_individually( true );
+    $product->set_virtual( true );
+    $product->save();
+
+    update_option( 'vehicle_report_product_id', $product->get_id() );
+}
+add_action( 'after_switch_theme', 'vehicle_create_report_product' );
+
+add_action( 'init', function () {
+    if ( class_exists( 'WooCommerce' ) && ! get_option( 'vehicle_report_product_id' ) ) {
+        vehicle_create_report_product();
+    }
+} );
+
+
+/* ── Add Report to Cart via AJAX ── */
+function vehicle_add_report_to_cart() {
+    check_ajax_referer( 'vehicle_add_to_cart', 'nonce' );
+
+    if ( ! class_exists( 'WooCommerce' ) ) {
+        wp_send_json_error( array( 'message' => 'Shop is not available at the moment.' ) );
+    }
+
+    $reg_number = sanitize_text_field( wp_unslash( $_POST['reg_number'] ?? '' ) );
+    $reg_number = strtoupper( preg_replace( '/[^A-Za-z0-9 ]/', '', $reg_number ) );
+
+    if ( empty( $reg_number ) || strlen( $reg_number ) < 2 ) {
+        wp_send_json_error( array( 'message' => 'Please enter a valid registration number.' ) );
+    }
+
+    $product_id = get_option( 'vehicle_report_product_id' );
+    if ( ! $product_id || get_post_status( $product_id ) !== 'publish' ) {
+        wp_send_json_error( array( 'message' => 'Report product not found. Please contact support.' ) );
+    }
+
+    WC()->cart->empty_cart();
+
+    if ( WC()->session ) {
+        WC()->session->set( 'vehicle_reg_number', $reg_number );
+    }
+
+    $cart_item_key = WC()->cart->add_to_cart( $product_id );
+
+    if ( ! $cart_item_key ) {
+        wp_send_json_error( array( 'message' => 'Could not add report to cart. Please try again.' ) );
+    }
+
+    wp_send_json_success( array(
+        'message'     => 'Redirecting to checkout…',
+        'checkoutUrl' => wc_get_checkout_url(),
+    ) );
+}
+add_action( 'wp_ajax_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
+add_action( 'wp_ajax_nopriv_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
+
+
+/* ── Display Reg Number on Checkout Page ── */
+function vehicle_checkout_reg_display() {
+    $reg = '';
+
+    if ( function_exists( 'WC' ) && WC()->session ) {
+        $reg = WC()->session->get( 'vehicle_reg_number', '' );
+    }
+
+    if ( empty( $reg ) && ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+    }
+
+    if ( empty( $reg ) ) {
+        return;
+    }
+
+    $reg = strtoupper( $reg );
+    ?>
+    <div class="vehicle-checkout-reg">
+        <h3>Vehicle Registration</h3>
+        <div class="vehicle-checkout-reg__plate">
+            <span class="vehicle-checkout-reg__badge">GB</span>
+            <span class="vehicle-checkout-reg__number"><?php echo esc_html( $reg ); ?></span>
+        </div>
+        <p class="vehicle-checkout-reg__note">This registration number will be attached to your order.</p>
+        <input type="hidden" name="vehicle_reg_number" value="<?php echo esc_attr( $reg ); ?>">
+    </div>
+    <?php
+}
+add_action( 'woocommerce_before_order_notes', 'vehicle_checkout_reg_display' );
+
+
+/* ── Save Reg Number as Order Meta ── */
+function vehicle_save_order_reg_meta( $order, $data ) {
+    $reg = '';
+
+    if ( ! empty( $_POST['vehicle_reg_number'] ) ) {
+        $reg = sanitize_text_field( wp_unslash( $_POST['vehicle_reg_number'] ) );
+    } elseif ( function_exists( 'WC' ) && WC()->session ) {
+        $reg = WC()->session->get( 'vehicle_reg_number', '' );
+    } elseif ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+    }
+
+    if ( ! empty( $reg ) ) {
+        $order->update_meta_data( '_vehicle_reg_number', strtoupper( $reg ) );
+    }
+}
+add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 10, 2 );
+
+
+/* ── Clear Stored Reg After Successful Order ── */
+function vehicle_clear_reg_after_order( $order_id ) {
+    if ( function_exists( 'WC' ) && WC()->session ) {
+        WC()->session->set( 'vehicle_reg_number', '' );
+    }
+    setcookie( 'vehicle_reg_number', '', time() - 3600, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), false );
+}
+add_action( 'woocommerce_thankyou', 'vehicle_clear_reg_after_order' );
+
+
+/* ── Display Reg on Thank-You Page ── */
+function vehicle_thankyou_reg_display( $order_id ) {
+    $order = wc_get_order( $order_id );
+    if ( ! $order ) {
+        return;
+    }
+
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( empty( $reg ) ) {
+        return;
+    }
+    ?>
+    <div class="vehicle-thankyou-reg">
+        <p class="vehicle-thankyou-reg__label">Vehicle Registration Number</p>
+        <div class="vehicle-thankyou-reg__plate">
+            <span class="vehicle-thankyou-reg__badge">GB</span>
+            <span class="vehicle-thankyou-reg__number"><?php echo esc_html( $reg ); ?></span>
+        </div>
+        <p class="vehicle-thankyou-reg__note">Our team will prepare your report and send it to your email address.</p>
+    </div>
+    <?php
+}
+add_action( 'woocommerce_thankyou', 'vehicle_thankyou_reg_display' );
+
+
+/* ── Display Reg in Admin Order Detail ── */
+function vehicle_admin_order_reg_display( $order ) {
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( empty( $reg ) ) {
+        return;
+    }
+
+    echo '<div style="margin-top:16px;padding:12px 16px;background:#fefb00;border:2px solid #111;border-radius:6px;display:inline-block;">';
+    echo '<strong>Vehicle Registration:</strong> ';
+    echo '<span style="font-family:monospace;font-size:1.15em;font-weight:bold;letter-spacing:0.08em;">' . esc_html( $reg ) . '</span>';
+    echo '</div>';
+}
+add_action( 'woocommerce_admin_order_data_after_billing_address', 'vehicle_admin_order_reg_display' );
+
+
+/* ── Add Reg Column to Admin Orders List ── */
+function vehicle_admin_orders_column( $columns ) {
+    $reordered = array();
+    foreach ( $columns as $key => $label ) {
+        $reordered[ $key ] = $label;
+        if ( $key === 'order_status' ) {
+            $reordered['vehicle_reg'] = 'Vehicle Reg';
+        }
+    }
+    return $reordered;
+}
+add_filter( 'manage_edit-shop_order_columns', 'vehicle_admin_orders_column' );
+
+function vehicle_admin_orders_column_content( $column, $post_id ) {
+    if ( $column !== 'vehicle_reg' ) {
+        return;
+    }
+    $order = wc_get_order( $post_id );
+    $reg   = $order ? $order->get_meta( '_vehicle_reg_number' ) : '';
+    if ( $reg ) {
+        echo '<span style="font-family:monospace;font-weight:bold;letter-spacing:0.05em;">' . esc_html( $reg ) . '</span>';
+    } else {
+        echo '—';
+    }
+}
+add_action( 'manage_shop_order_posts_custom_column', 'vehicle_admin_orders_column_content', 10, 2 );
+
+
+/* ── Include Reg Number in WooCommerce Order Emails ── */
+function vehicle_email_reg_number( $order, $sent_to_admin, $plain_text ) {
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( empty( $reg ) ) {
+        return;
+    }
+
+    if ( $plain_text ) {
+        echo "\nVehicle Registration: " . esc_html( $reg ) . "\n";
+        return;
+    }
+
+    echo '<div style="margin:16px 0;padding:16px;background:#fefb00;border:2px solid #111;border-radius:8px;text-align:center;">';
+    echo '<p style="margin:0 0 4px;font-size:12px;color:#555;">Vehicle Registration Number</p>';
+    echo '<p style="margin:0;font-family:monospace;font-size:20px;font-weight:bold;letter-spacing:0.08em;color:#111;">' . esc_html( $reg ) . '</p>';
+    echo '</div>';
+}
+add_action( 'woocommerce_email_after_order_table', 'vehicle_email_reg_number', 10, 3 );
+
+
+/* ── Redirect wp-login.php to Custom Pages ── */
+function vehicle_redirect_login_page() {
+    $page = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '';
+
+    if ( strpos( $page, 'wp-login.php' ) === false ) {
+        return;
+    }
+
+    if ( is_user_logged_in() && strpos( $page, 'action=logout' ) === false ) {
+        wp_safe_redirect( home_url( '/' ) );
+        exit;
+    }
+
+    $action = isset( $_GET['action'] ) ? $_GET['action'] : '';
+
+    if ( empty( $action ) && $_SERVER['REQUEST_METHOD'] === 'GET' ) {
+        wp_safe_redirect( home_url( '/login' ) );
+        exit;
+    }
+
+    if ( $action === 'register' ) {
+        wp_safe_redirect( home_url( '/signup' ) );
+        exit;
+    }
+
+    if ( $action === 'lostpassword' ) {
+        wp_safe_redirect( home_url( '/forgot-password' ) );
+        exit;
+    }
+}
+add_action( 'init', 'vehicle_redirect_login_page' );

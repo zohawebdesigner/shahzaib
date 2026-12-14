@@ -4,7 +4,7 @@
  */
 
 if ( is_user_logged_in() ) {
-    wp_redirect( get_permalink( get_option( 'woocommerce_myaccount_page_id' ) ) ?: home_url( '/' ) );
+    wp_redirect( home_url( '/' ) );
     exit;
 }
 
@@ -25,20 +25,9 @@ get_header();
                 <p class="auth-card__subtitle">Log in to your VehicleReport.uk account</p>
             </div>
 
-            <?php
-            // WordPress login form
-            $args = array(
-                'redirect'       => get_permalink( get_option( 'woocommerce_myaccount_page_id' ) ) ?: home_url( '/' ),
-                'form_id'        => 'vehicle-login-form',
-                'label_username' => 'Email Address or Username',
-                'label_password' => 'Password',
-                'label_remember' => 'Remember me',
-                'label_log_in'   => 'Log In',
-                'remember'       => true,
-            );
-            ?>
+            <div class="form-message" id="loginMessage" role="alert" aria-live="polite"></div>
 
-            <form class="auth-form" name="loginform" id="vehicle-login-form" action="<?php echo esc_url( site_url( 'wp-login.php', 'login_post' ) ); ?>" method="post">
+            <form class="auth-form" id="vehicle-login-form" novalidate>
                 <div class="form-group">
                     <label for="user_login" class="form-label">Email Address or Username</label>
                     <input type="text" name="log" id="user_login" class="form-input" placeholder="you@email.co.uk" required autocomplete="username">
@@ -61,13 +50,12 @@ get_header();
                         <span class="form-checkbox__mark"></span>
                         Remember me
                     </label>
-                    <a href="<?php echo esc_url( wp_lostpassword_url() ); ?>" class="auth-form__forgot">Forgot password?</a>
+                    <a href="<?php echo esc_url( home_url( '/forgot-password' ) ); ?>" class="auth-form__forgot">Forgot password?</a>
                 </div>
 
-                <input type="hidden" name="redirect_to" value="<?php echo esc_url( get_permalink( get_option( 'woocommerce_myaccount_page_id' ) ) ?: home_url( '/' ) ); ?>">
-
-                <button type="submit" name="wp-submit" class="btn btn--primary btn--lg btn--full">
-                    Log In
+                <button type="submit" class="btn btn--primary btn--lg btn--full" id="loginSubmit">
+                    <span class="btn__text">Log In</span>
+                    <span class="btn__spinner"></span>
                 </button>
             </form>
 

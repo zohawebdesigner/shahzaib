@@ -1505,6 +1505,182 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 
+/* ═══ FORM MESSAGES ═══ */
+.form-message {
+    display: none;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-md);
+    font-size: 0.8125rem;
+    font-weight: var(--fw-regular);
+    line-height: 1.5;
+    margin-bottom: var(--space-md);
+}
+
+.form-message--visible {
+    display: block;
+}
+
+.form-message--error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.form-message--success {
+    background: #f0fdf4;
+    color: #15803d;
+    border: 1px solid #bbf7d0;
+}
+
+/* ═══ INPUT ERROR STATE ═══ */
+.form-input--error {
+    border-color: #ef4444 !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+}
+
+/* ═══ BUTTON LOADING STATE ═══ */
+.btn--loading .btn__text {
+    visibility: hidden;
+}
+
+.btn__spinner {
+    display: none;
+}
+
+.btn--loading .btn__spinner {
+    display: block;
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: btnSpin 0.6s linear infinite;
+}
+
+.btn--loading {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+@keyframes btnSpin {
+    to { transform: rotate(360deg); }
+}
+
+/* ═══ CHECKOUT REG DISPLAY ═══ */
+.vehicle-checkout-reg {
+    margin: 24px 0;
+    padding: 20px;
+    background: var(--clr-bg-soft);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+}
+
+.vehicle-checkout-reg h3 {
+    font-family: var(--ff-heading);
+    font-size: 1rem;
+    font-weight: var(--fw-bold);
+    text-transform: uppercase;
+    margin-bottom: var(--space-sm);
+}
+
+.vehicle-checkout-reg__plate {
+    display: inline-flex;
+    align-items: stretch;
+    background: #fefb00;
+    border: 2px solid var(--clr-dark);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.vehicle-checkout-reg__badge {
+    background: #003399;
+    color: #fff;
+    font-family: var(--ff-heading);
+    font-weight: var(--fw-bold);
+    font-size: 0.7rem;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    letter-spacing: 0.05em;
+}
+
+.vehicle-checkout-reg__number {
+    font-family: var(--ff-heading);
+    font-weight: var(--fw-bold);
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+    padding: 6px 14px;
+    color: var(--clr-dark);
+}
+
+.vehicle-checkout-reg__note {
+    font-size: 0.8125rem;
+    font-weight: var(--fw-light);
+    color: var(--clr-text-light);
+    margin-top: var(--space-sm);
+}
+
+/* ═══ THANK-YOU REG DISPLAY ═══ */
+.vehicle-thankyou-reg {
+    margin: 24px 0;
+    padding: 24px;
+    background: var(--clr-bg-soft);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-xl);
+    text-align: center;
+}
+
+.vehicle-thankyou-reg__label {
+    font-size: 0.8125rem;
+    font-weight: var(--fw-regular);
+    color: var(--clr-text-light);
+    margin-bottom: var(--space-sm);
+}
+
+.vehicle-thankyou-reg__plate {
+    display: inline-flex;
+    align-items: stretch;
+    background: #fefb00;
+    border: 2px solid var(--clr-dark);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: var(--space-sm);
+}
+
+.vehicle-thankyou-reg__badge {
+    background: #003399;
+    color: #fff;
+    font-family: var(--ff-heading);
+    font-weight: var(--fw-bold);
+    font-size: 0.75rem;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    letter-spacing: 0.05em;
+}
+
+.vehicle-thankyou-reg__number {
+    font-family: var(--ff-heading);
+    font-weight: var(--fw-bold);
+    font-size: 1.5rem;
+    letter-spacing: 0.08em;
+    padding: 8px 20px;
+    color: var(--clr-dark);
+}
+
+.vehicle-thankyou-reg__note {
+    font-size: 0.875rem;
+    font-weight: var(--fw-light);
+    color: var(--clr-text);
+    margin-top: var(--space-sm);
+}
+
+
 /* ═══ UTILITY ═══ */
 .visually-hidden {
     position: absolute;

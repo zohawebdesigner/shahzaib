@@ -1,17 +1,104 @@
 /**
  * Vehicle Report UK — Main JavaScript
- * GSAP animations, navigation, preloader, interactions
+ * GSAP animations, navigation, preloader, forms, interactions
  */
 
 (function () {
     'use strict';
 
-    /* ── Preloader ── */
+    /* ═══ UTILITIES ═══ */
+
+    function setCookie(name, value, days) {
+        var d = new Date();
+        d.setTime(d.getTime() + days * 24 * 60 * 60 * 1000);
+        document.cookie = name + '=' + encodeURIComponent(value) + ';expires=' + d.toUTCString() + ';path=/;SameSite=Lax';
+    }
+
+    function getCookie(name) {
+        var match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return match ? decodeURIComponent(match[2]) : '';
+    }
+
+    function deleteCookie(name) {
+        document.cookie = name + '=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/;SameSite=Lax';
+    }
+
+    function showFormMessage(containerId, message, type) {
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        el.textContent = message;
+        el.className = 'form-message form-message--' + type + ' form-message--visible';
+    }
+
+    function clearFormMessage(containerId) {
+        var el = document.getElementById(containerId);
+        if (!el) return;
+        el.textContent = '';
+        el.className = 'form-message';
+    }
+
+    function setButtonLoading(btn, loading) {
+        if (!btn) return;
+        if (loading) {
+            btn.classList.add('btn--loading');
+            btn.disabled = true;
+        } else {
+            btn.classList.remove('btn--loading');
+            btn.disabled = false;
+        }
+    }
+
+    function ajaxPost(action, data, callback) {
+        if (typeof vehicleAjax === 'undefined') return;
+
+        var formData = new FormData();
+        formData.append('action', action);
+        for (var key in data) {
+            if (data.hasOwnProperty(key)) {
+                formData.append(key, data[key]);
+            }
+        }
+
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', vehicleAjax.ajaxUrl, true);
+        xhr.onload = function () {
+            var response;
+            try {
+                response = JSON.parse(xhr.responseText);
+            } catch (e) {
+                response = { success: false, data: { message: 'An unexpected error occurred. Please try again.' } };
+            }
+            callback(response);
+        };
+        xhr.onerror = function () {
+            callback({ success: false, data: { message: 'Network error. Please check your connection and try again.' } });
+        };
+        xhr.send(formData);
+    }
+
+    function addToCartAndRedirect(regNumber) {
+        if (typeof vehicleAjax === 'undefined') return;
+
+        ajaxPost('vehicle_add_to_cart', {
+            nonce: vehicleAjax.addToCartNonce,
+            reg_number: regNumber
+        }, function (response) {
+            if (response.success && response.data && response.data.checkoutUrl) {
+                window.location.href = response.data.checkoutUrl;
+            } else {
+                var msg = (response.data && response.data.message) ? response.data.message : 'Could not add to cart.';
+                alert(msg);
+            }
+        });
+    }
+
+
+    /* ═══ PRELOADER ═══ */
     function initPreloader() {
-        const preloader = document.getElementById('preloader');
+        var preloader = document.getElementById('preloader');
         if (!preloader) return;
 
-        const hide = function () {
+        var hide = function () {
             preloader.classList.add('is-hidden');
             document.body.style.overflow = '';
             setTimeout(function () {
@@ -31,7 +118,8 @@
         }
     }
 
-    /* ── Sticky Header ── */
+
+    /* ═══ STICKY HEADER ═══ */
     function initHeader() {
         var header = document.getElementById('siteHeader');
         if (!header) return;
@@ -50,7 +138,8 @@
         onScroll();
     }
 
-    /* ── Mobile Menu ── */
+
+    /* ═══ MOBILE MENU ═══ */
     function initMobileMenu() {
         var toggle = document.getElementById('navToggle');
         var menu = document.getElementById('mobileMenu');
@@ -74,7 +163,8 @@
         });
     }
 
-    /* ── Password Toggle ── */
+
+    /* ═══ PASSWORD TOGGLE ═══ */
     function initPasswordToggles() {
         document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
             btn.addEventListener('click', function () {
@@ -95,7 +185,8 @@
         });
     }
 
-    /* ── Registration Input ── */
+
+    /* ═══ REGISTRATION PLATE INPUT (Hero) ═══ */
     function initPlateInput() {
         var plateInput = document.querySelector('.plate-input__field');
         if (!plateInput) return;
@@ -105,18 +196,264 @@
         });
 
         var heroBtn = document.querySelector('.hero__btn');
-        if (heroBtn) {
-            heroBtn.addEventListener('click', function () {
-                var val = plateInput.value.trim();
-                if (val.length >= 2) {
-                    // placeholder: integrate with WooCommerce product + reg param
-                    console.log('Vehicle check requested for:', val);
-                }
-            });
-        }
+        if (!heroBtn) return;
+
+        heroBtn.addEventListener('click', function () {
+            var val = plateInput.value.trim();
+
+            if (val.length < 2) {
+                plateInput.classList.add('form-input--error');
+                plateInput.focus();
+                return;
+            }
+
+            plateInput.classList.remove('form-input--error');
+            setCookie('vehicle_reg_number', val, 1);
+
+            if (typeof vehicleAjax !== 'undefined' && vehicleAjax.isLoggedIn) {
+                setButtonLoading(heroBtn, true);
+                addToCartAndRedirect(val);
+            } else if (typeof vehicleAjax !== 'undefined') {
+                window.location.href = vehicleAjax.loginUrl;
+            }
+        });
+
+        plateInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                heroBtn.click();
+            }
+        });
     }
 
-    /* ── Smooth scroll for anchor links ── */
+
+    /* ═══ SIGNUP FORM ═══ */
+    function initSignupForm() {
+        var form = document.getElementById('vehicle-signup-form');
+        if (!form || typeof vehicleAjax === 'undefined') return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            var firstName = form.querySelector('#first_name').value.trim();
+            var lastName = form.querySelector('#last_name').value.trim();
+            var username = form.querySelector('#user_login').value.trim();
+            var email = form.querySelector('#user_email').value.trim();
+            var password = form.querySelector('#user_pass').value;
+            var passwordConfirm = form.querySelector('#user_pass_confirm').value;
+            var terms = form.querySelector('#terms');
+
+            clearFormMessage('signupMessage');
+
+            // Client-side validation
+            if (!firstName || !lastName || !username || !email || !password || !passwordConfirm) {
+                showFormMessage('signupMessage', 'Please fill in all fields.', 'error');
+                return;
+            }
+
+            if (username.length < 3) {
+                showFormMessage('signupMessage', 'Username must be at least 3 characters.', 'error');
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showFormMessage('signupMessage', 'Please enter a valid email address.', 'error');
+                return;
+            }
+
+            if (password.length < 8) {
+                showFormMessage('signupMessage', 'Password must be at least 8 characters.', 'error');
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                showFormMessage('signupMessage', 'Passwords do not match.', 'error');
+                return;
+            }
+
+            if (terms && !terms.checked) {
+                showFormMessage('signupMessage', 'You must agree to the Terms of Service.', 'error');
+                return;
+            }
+
+            var submitBtn = document.getElementById('signupSubmit');
+            setButtonLoading(submitBtn, true);
+
+            ajaxPost('vehicle_signup', {
+                nonce: vehicleAjax.signupNonce,
+                first_name: firstName,
+                last_name: lastName,
+                username: username,
+                email: email,
+                password: password,
+                password_confirm: passwordConfirm
+            }, function (response) {
+                setButtonLoading(submitBtn, false);
+
+                if (response.success) {
+                    showFormMessage('signupMessage', response.data.message, 'success');
+
+                    var regCookie = getCookie('vehicle_reg_number');
+                    if (regCookie) {
+                        setTimeout(function () {
+                            addToCartAndRedirect(regCookie);
+                        }, 500);
+                    } else {
+                        var redirect = (response.data && response.data.redirect) ? response.data.redirect : vehicleAjax.homeUrl;
+                        setTimeout(function () {
+                            window.location.href = redirect;
+                        }, 800);
+                    }
+                } else {
+                    var msg = (response.data && response.data.message) ? response.data.message : 'Registration failed. Please try again.';
+                    showFormMessage('signupMessage', msg, 'error');
+                }
+            });
+        });
+    }
+
+
+    /* ═══ LOGIN FORM ═══ */
+    function initLoginForm() {
+        var form = document.getElementById('vehicle-login-form');
+        if (!form || typeof vehicleAjax === 'undefined') return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            var login = form.querySelector('#user_login').value.trim();
+            var password = form.querySelector('#user_pass').value;
+            var remember = form.querySelector('#rememberme');
+
+            clearFormMessage('loginMessage');
+
+            if (!login || !password) {
+                showFormMessage('loginMessage', 'Please enter your username or email and password.', 'error');
+                return;
+            }
+
+            var submitBtn = document.getElementById('loginSubmit');
+            setButtonLoading(submitBtn, true);
+
+            ajaxPost('vehicle_login', {
+                nonce: vehicleAjax.loginNonce,
+                login: login,
+                password: password,
+                remember: remember && remember.checked ? '1' : ''
+            }, function (response) {
+                setButtonLoading(submitBtn, false);
+
+                if (response.success) {
+                    showFormMessage('loginMessage', response.data.message, 'success');
+
+                    var regCookie = getCookie('vehicle_reg_number');
+                    if (regCookie) {
+                        setTimeout(function () {
+                            addToCartAndRedirect(regCookie);
+                        }, 500);
+                    } else {
+                        var redirect = (response.data && response.data.redirect) ? response.data.redirect : vehicleAjax.homeUrl;
+                        setTimeout(function () {
+                            window.location.href = redirect;
+                        }, 800);
+                    }
+                } else {
+                    var msg = (response.data && response.data.message) ? response.data.message : 'Login failed. Please try again.';
+                    showFormMessage('loginMessage', msg, 'error');
+                }
+            });
+        });
+    }
+
+
+    /* ═══ FORGOT PASSWORD FORM ═══ */
+    function initForgotForm() {
+        var form = document.getElementById('vehicle-forgot-form');
+        if (!form || typeof vehicleAjax === 'undefined') return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            var email = form.querySelector('#user_email').value.trim();
+
+            clearFormMessage('forgotMessage');
+
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showFormMessage('forgotMessage', 'Please enter a valid email address.', 'error');
+                return;
+            }
+
+            var submitBtn = document.getElementById('forgotSubmit');
+            setButtonLoading(submitBtn, true);
+
+            ajaxPost('vehicle_forgot_password', {
+                nonce: vehicleAjax.forgotNonce,
+                email: email
+            }, function (response) {
+                setButtonLoading(submitBtn, false);
+
+                if (response.success) {
+                    showFormMessage('forgotMessage', response.data.message, 'success');
+                    form.reset();
+                } else {
+                    var msg = (response.data && response.data.message) ? response.data.message : 'Something went wrong. Please try again.';
+                    showFormMessage('forgotMessage', msg, 'error');
+                }
+            });
+        });
+    }
+
+
+    /* ═══ CONTACT FORM ═══ */
+    function initContactForm() {
+        var form = document.getElementById('vehicle-contact-form');
+        if (!form || typeof vehicleAjax === 'undefined') return;
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            var name = form.querySelector('#contact-name').value.trim();
+            var email = form.querySelector('#contact-email').value.trim();
+            var subject = form.querySelector('#contact-subject').value.trim();
+            var message = form.querySelector('#contact-message').value.trim();
+
+            clearFormMessage('contactMessage');
+
+            if (!name || !email || !message) {
+                showFormMessage('contactMessage', 'Please fill in all required fields.', 'error');
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                showFormMessage('contactMessage', 'Please enter a valid email address.', 'error');
+                return;
+            }
+
+            var submitBtn = document.getElementById('contactSubmit');
+            setButtonLoading(submitBtn, true);
+
+            ajaxPost('vehicle_contact', {
+                nonce: vehicleAjax.contactNonce,
+                name: name,
+                email: email,
+                subject: subject,
+                message: message
+            }, function (response) {
+                setButtonLoading(submitBtn, false);
+
+                if (response.success) {
+                    showFormMessage('contactMessage', response.data.message, 'success');
+                    form.reset();
+                } else {
+                    var msg = (response.data && response.data.message) ? response.data.message : 'Could not send message. Please try again.';
+                    showFormMessage('contactMessage', msg, 'error');
+                }
+            });
+        });
+    }
+
+
+    /* ═══ SMOOTH SCROLL ═══ */
     function initSmoothScroll() {
         document.querySelectorAll('a[href^="#"]').forEach(function (link) {
             link.addEventListener('click', function (e) {
@@ -139,7 +476,8 @@
         });
     }
 
-    /* ═══ GSAP Animations ═══ */
+
+    /* ═══ GSAP ANIMATIONS ═══ */
     function initAnimations() {
         if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
 
@@ -150,67 +488,29 @@
             duration: 0.8
         });
 
-        /* ── Hero Entrance ── */
+        /* Hero Entrance */
         var heroTl = gsap.timeline({ delay: 0.1 });
 
         heroTl
-            .from('.hero__badge', {
-                y: 20,
-                opacity: 0,
-                duration: 0.6
-            })
-            .from('.hero__title', {
-                y: 40,
-                opacity: 0,
-                duration: 0.8
-            }, '-=0.3')
-            .from('.hero__subtitle', {
-                y: 30,
-                opacity: 0,
-                duration: 0.7
-            }, '-=0.4')
-            .from('.hero__search', {
-                y: 20,
-                opacity: 0,
-                duration: 0.6
-            }, '-=0.3')
-            .from('.hero__trust-item', {
-                y: 15,
-                opacity: 0,
-                stagger: 0.1,
-                duration: 0.5
-            }, '-=0.2')
-            .from('.hero__card', {
-                y: 40,
-                opacity: 0,
-                scale: 0.96,
-                duration: 1,
-                ease: 'power2.out'
-            }, '-=0.6');
+            .from('.hero__badge', { y: 20, opacity: 0, duration: 0.6 })
+            .from('.hero__title', { y: 40, opacity: 0, duration: 0.8 }, '-=0.3')
+            .from('.hero__subtitle', { y: 30, opacity: 0, duration: 0.7 }, '-=0.4')
+            .from('.hero__search', { y: 20, opacity: 0, duration: 0.6 }, '-=0.3')
+            .from('.hero__trust-item', { y: 15, opacity: 0, stagger: 0.1, duration: 0.5 }, '-=0.2')
+            .from('.hero__card', { y: 40, opacity: 0, scale: 0.96, duration: 1, ease: 'power2.out' }, '-=0.6');
 
-        /* ── Scroll-triggered fade-ups ── */
+        /* Scroll-triggered fade-ups */
         gsap.utils.toArray('[data-anim="fade-up"]').forEach(function (el) {
             gsap.from(el, {
-                scrollTrigger: {
-                    trigger: el,
-                    start: 'top 88%',
-                    toggleActions: 'play none none none'
-                },
-                y: 40,
-                opacity: 0,
-                duration: 0.8,
-                ease: 'power3.out'
+                scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none none' },
+                y: 40, opacity: 0, duration: 0.8, ease: 'power3.out'
             });
         });
 
-        /* ── Section Headers ── */
+        /* Section Headers */
         gsap.utils.toArray('.section-header').forEach(function (header) {
             var tl = gsap.timeline({
-                scrollTrigger: {
-                    trigger: header,
-                    start: 'top 85%',
-                    toggleActions: 'play none none none'
-                }
+                scrollTrigger: { trigger: header, start: 'top 85%', toggleActions: 'play none none none' }
             });
 
             var label = header.querySelector('.section-label');
@@ -222,53 +522,31 @@
             if (subtitle) tl.from(subtitle, { y: 20, opacity: 0, duration: 0.5 }, '-=0.2');
         });
 
-        /* ── Steps ── */
+        /* Steps */
         gsap.utils.toArray('.step').forEach(function (step, i) {
             gsap.from(step, {
-                scrollTrigger: {
-                    trigger: step,
-                    start: 'top 85%',
-                    toggleActions: 'play none none none'
-                },
-                y: 30,
-                opacity: 0,
-                duration: 0.7,
-                delay: i * 0.15
+                scrollTrigger: { trigger: step, start: 'top 85%', toggleActions: 'play none none none' },
+                y: 30, opacity: 0, duration: 0.7, delay: i * 0.15
             });
         });
 
-        /* ── Trust Cards ── */
+        /* Trust Cards */
         gsap.utils.toArray('.trust__card').forEach(function (card, i) {
             gsap.from(card, {
-                scrollTrigger: {
-                    trigger: card,
-                    start: 'top 88%',
-                    toggleActions: 'play none none none'
-                },
-                y: 30,
-                opacity: 0,
-                duration: 0.7,
-                delay: i * 0.1
+                scrollTrigger: { trigger: card, start: 'top 88%', toggleActions: 'play none none none' },
+                y: 30, opacity: 0, duration: 0.7, delay: i * 0.1
             });
         });
 
-        /* ── CTA Section ── */
+        /* CTA Section */
         gsap.utils.toArray('.cta-section__inner').forEach(function (el) {
             gsap.from(el, {
-                scrollTrigger: {
-                    trigger: el,
-                    start: 'top 85%',
-                    toggleActions: 'play none none none'
-                },
-                y: 40,
-                opacity: 0,
-                scale: 0.98,
-                duration: 0.9,
-                ease: 'power2.out'
+                scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' },
+                y: 40, opacity: 0, scale: 0.98, duration: 0.9, ease: 'power2.out'
             });
         });
 
-        /* ── Page Hero ── */
+        /* Page Hero */
         var pageHero = document.querySelector('.page-hero');
         if (pageHero) {
             var phTl = gsap.timeline({ delay: 0.1 });
@@ -281,34 +559,25 @@
             if (phSub) phTl.from(phSub, { y: 20, opacity: 0, duration: 0.5 }, '-=0.2');
         }
 
-        /* ── Auth Card ── */
+        /* Auth Card */
         var authCard = document.querySelector('.auth-card');
         if (authCard) {
             gsap.from(authCard, {
-                y: 30,
-                opacity: 0,
-                scale: 0.98,
-                duration: 0.8,
-                delay: 0.1,
-                ease: 'power3.out'
+                y: 30, opacity: 0, scale: 0.98, duration: 0.8, delay: 0.1, ease: 'power3.out'
             });
         }
 
-        /* ── Hero Card subtle float ── */
+        /* Hero Card subtle float */
         var heroCard = document.querySelector('.hero__card');
         if (heroCard) {
             gsap.to(heroCard, {
-                y: -8,
-                duration: 3,
-                repeat: -1,
-                yoyo: true,
-                ease: 'sine.inOut'
+                y: -8, duration: 3, repeat: -1, yoyo: true, ease: 'sine.inOut'
             });
         }
     }
 
 
-    /* ── Initialise ── */
+    /* ═══ INITIALISE ═══ */
     document.addEventListener('DOMContentLoaded', function () {
         initPreloader();
         initHeader();
@@ -316,5 +585,9 @@
         initPasswordToggles();
         initPlateInput();
         initSmoothScroll();
+        initSignupForm();
+        initLoginForm();
+        initForgotForm();
+        initContactForm();
     });
 })();

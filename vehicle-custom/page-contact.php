@@ -20,7 +20,10 @@ get_header();
             <div class="contact__form-wrap" data-anim="fade-up">
                 <h2 class="contact__form-title">Send Us a Message</h2>
                 <p class="contact__form-subtitle">Fill in the form below and we'll get back to you as soon as possible.</p>
-                <form class="contact-form" action="#" method="post">
+
+                <div class="form-message" id="contactMessage" role="alert" aria-live="polite"></div>
+
+                <form class="contact-form" id="vehicle-contact-form" novalidate>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="contact-name" class="form-label">Full Name</label>
@@ -37,11 +40,14 @@ get_header();
                     </div>
                     <div class="form-group">
                         <label for="contact-message" class="form-label">Message</label>
-                        <textarea id="contact-message" name="message" class="form-input form-input--textarea" rows="6" placeholder="Tell us more about your enquiry..." required></textarea>
+                        <textarea id="contact-message" name="message" class="form-input form-input--textarea" rows="6" placeholder="Tell us more about your enquiry…" required></textarea>
                     </div>
-                    <button type="submit" class="btn btn--primary btn--lg btn--full">
-                        Send Message
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    <button type="submit" class="btn btn--primary btn--lg btn--full" id="contactSubmit">
+                        <span class="btn__text">
+                            Send Message
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                        </span>
+                        <span class="btn__spinner"></span>
                     </button>
                 </form>
             </div>
