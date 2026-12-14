@@ -340,38 +340,72 @@ add_action( 'wp_ajax_nopriv_vehicle_contact', 'vehicle_handle_contact' );
    WOOCOMMERCE — PRODUCT & ORDER INTEGRATION
    ═══════════════════════════════════════════ */
 
-/* ── Create Report Product on Theme Activation ── */
-function vehicle_create_report_product() {
+/* ── Admin Setting: Select Report Product ── */
+function vehicle_register_settings() {
+    register_setting( 'general', 'vehicle_report_product_id', array(
+        'type'              => 'integer',
+        'sanitize_callback' => 'absint',
+        'default'           => 0,
+    ) );
+
+    add_settings_field(
+        'vehicle_report_product_id',
+        'Vehicle Report Product',
+        'vehicle_render_product_setting',
+        'general',
+        'default'
+    );
+}
+add_action( 'admin_init', 'vehicle_register_settings' );
+
+function vehicle_render_product_setting() {
+    $selected = get_option( 'vehicle_report_product_id', 0 );
+
+    if ( ! class_exists( 'WooCommerce' ) ) {
+        echo '<p>WooCommerce is not active. Please activate WooCommerce to select a report product.</p>';
+        return;
+    }
+
+    $products = wc_get_products( array(
+        'status' => 'publish',
+        'limit'  => 100,
+        'type'   => 'simple',
+    ) );
+
+    echo '<select name="vehicle_report_product_id">';
+    echo '<option value="0">— Select a product —</option>';
+    foreach ( $products as $product ) {
+        printf(
+            '<option value="%d"%s>%s (£%s)</option>',
+            $product->get_id(),
+            selected( $selected, $product->get_id(), false ),
+            esc_html( $product->get_name() ),
+            esc_html( $product->get_price() )
+        );
+    }
+    echo '</select>';
+    echo '<p class="description">Select the WooCommerce product that represents a vehicle history report. Create the product manually in WooCommerce &gt; Products first.</p>';
+}
+
+function vehicle_admin_notice_no_product() {
     if ( ! class_exists( 'WooCommerce' ) ) {
         return;
     }
 
-    $existing_id = get_option( 'vehicle_report_product_id' );
-    if ( $existing_id && get_post_status( $existing_id ) === 'publish' ) {
+    $product_id = get_option( 'vehicle_report_product_id', 0 );
+    if ( $product_id && get_post_status( $product_id ) === 'publish' ) {
         return;
     }
 
-    $product = new WC_Product_Simple();
-    $product->set_name( 'Vehicle History Report' );
-    $product->set_slug( 'vehicle-history-report' );
-    $product->set_regular_price( '9.99' );
-    $product->set_description( 'A comprehensive vehicle history report for your chosen UK registration number. Our team will manually prepare and deliver your report.' );
-    $product->set_short_description( 'Detailed vehicle history report delivered to your email.' );
-    $product->set_status( 'publish' );
-    $product->set_catalog_visibility( 'hidden' );
-    $product->set_sold_individually( true );
-    $product->set_virtual( true );
-    $product->save();
-
-    update_option( 'vehicle_report_product_id', $product->get_id() );
-}
-add_action( 'after_switch_theme', 'vehicle_create_report_product' );
-
-add_action( 'init', function () {
-    if ( class_exists( 'WooCommerce' ) && ! get_option( 'vehicle_report_product_id' ) ) {
-        vehicle_create_report_product();
+    $screen = get_current_screen();
+    if ( $screen && in_array( $screen->id, array( 'options-general', 'dashboard' ), true ) ) {
+        echo '<div class="notice notice-warning"><p>';
+        echo '<strong>Vehicle Report:</strong> No report product is configured. ';
+        echo 'Go to <a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">Settings &gt; General</a> and select a product under "Vehicle Report Product".';
+        echo '</p></div>';
     }
-} );
+}
+add_action( 'admin_notices', 'vehicle_admin_notice_no_product' );
 
 
 /* ── Validate UK Registration Number Format (Server-Side) ── */
