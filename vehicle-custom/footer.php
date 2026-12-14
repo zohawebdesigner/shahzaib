@@ -34,10 +34,10 @@
                 <h4 class="footer__heading">Support</h4>
                 <ul class="footer__links">
                     <?php if ( ! is_user_logged_in() ) : ?>
-                        <li><a href="<?php echo esc_url( home_url( '/login' ) ); ?>">Log In</a></li>
-                        <li><a href="<?php echo esc_url( home_url( '/signup' ) ); ?>">Create Account</a></li>
+                        <li><a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">Log In</a></li>
+                        <li><a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">Create Account</a></li>
                     <?php else : ?>
-                        <li><a href="<?php echo esc_url( get_permalink( get_option( 'woocommerce_myaccount_page_id' ) ) ); ?>">My Account</a></li>
+                        <li><a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">My Account</a></li>
                     <?php endif; ?>
                     <li><a href="<?php echo esc_url( home_url( '/contact' ) ); ?>">Help &amp; Support</a></li>
                     <li><a href="#">Privacy Policy</a></li>

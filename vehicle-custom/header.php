@@ -50,9 +50,9 @@
             <div class="nav__actions">
                 <?php if ( is_user_logged_in() ) : ?>
                     <a href="<?php echo esc_url( wp_logout_url( home_url() ) ); ?>" class="nav__link nav__link--auth">Logout</a>
-                    <a href="<?php echo esc_url( get_permalink( get_option( 'woocommerce_myaccount_page_id' ) ) ); ?>" class="nav__link nav__link--auth">My Account</a>
+                    <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="nav__link nav__link--auth">My Account</a>
                 <?php else : ?>
-                    <a href="<?php echo esc_url( home_url( '/login' ) ); ?>" class="nav__link nav__link--auth">Log In</a>
+                    <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="nav__link nav__link--auth">Log In</a>
                 <?php endif; ?>
                 <a href="#hero" class="btn btn--primary btn--sm nav__cta">Get Vehicle Report</a>
             </div>
@@ -77,10 +77,10 @@
         </ul>
         <div class="mobile-menu__actions">
             <?php if ( is_user_logged_in() ) : ?>
-                <a href="<?php echo esc_url( get_permalink( get_option( 'woocommerce_myaccount_page_id' ) ) ); ?>" class="btn btn--primary btn--full">My Account</a>
+                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="btn btn--primary btn--full">My Account</a>
             <?php else : ?>
-                <a href="<?php echo esc_url( home_url( '/login' ) ); ?>" class="btn btn--outline btn--full">Log In</a>
-                <a href="<?php echo esc_url( home_url( '/signup' ) ); ?>" class="btn btn--primary btn--full">Sign Up</a>
+                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="btn btn--outline btn--full">Log In</a>
+                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="btn btn--primary btn--full">Sign Up</a>
             <?php endif; ?>
             <a href="#hero" class="btn btn--primary btn--full mobile-menu__cta">Get Vehicle Report</a>
         </div>

@@ -82,8 +82,9 @@ function vehicle_enqueue_assets() {
         'forgotNonce'        => wp_create_nonce( 'vehicle_forgot_password' ),
         'addToCartNonce'     => wp_create_nonce( 'vehicle_add_to_cart' ),
         'isLoggedIn'         => is_user_logged_in(),
-        'loginUrl'           => home_url( '/login' ),
-        'signupUrl'          => home_url( '/signup' ),
+        'loginUrl'           => vehicle_get_myaccount_url(),
+        'signupUrl'          => vehicle_get_myaccount_url(),
+        'myAccountUrl'       => vehicle_get_myaccount_url(),
         'homeUrl'            => home_url( '/' ),
         'checkoutUrl'        => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
     ) );
@@ -108,9 +109,24 @@ function vehicle_body_classes( $classes ) {
     if ( is_front_page() ) {
         $classes[] = 'is-front-page';
     }
+    if ( function_exists( 'is_account_page' ) && is_account_page() ) {
+        $classes[] = 'is-myaccount-page';
+    }
     return $classes;
 }
 add_filter( 'body_class', 'vehicle_body_classes' );
+
+
+/* ── WooCommerce My Account URL Helper ── */
+function vehicle_get_myaccount_url() {
+    if ( function_exists( 'wc_get_page_id' ) ) {
+        $page_id = wc_get_page_id( 'myaccount' );
+        if ( $page_id > 0 ) {
+            return get_permalink( $page_id );
+        }
+    }
+    return wp_login_url();
+}
 
 
 /* ── Excerpt Length ── */
@@ -548,7 +564,23 @@ function vehicle_email_reg_number( $order, $sent_to_admin, $plain_text ) {
 add_action( 'woocommerce_email_after_order_table', 'vehicle_email_reg_number', 10, 3 );
 
 
-/* ── Redirect wp-login.php to Custom Pages ── */
+/* ── WooCommerce My Account: redirect after login to home or checkout ── */
+function vehicle_wc_login_redirect( $redirect, $user ) {
+    if ( function_exists( 'WC' ) && WC()->session && WC()->session->get( 'vehicle_reg_number' ) ) {
+        return wc_get_checkout_url();
+    }
+
+    if ( isset( $_COOKIE['vehicle_reg_number'] ) && ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        return home_url( '/' );
+    }
+
+    return $redirect;
+}
+add_filter( 'woocommerce_login_redirect', 'vehicle_wc_login_redirect', 10, 2 );
+add_filter( 'woocommerce_registration_redirect', 'vehicle_wc_login_redirect', 10, 2 );
+
+
+/* ── Redirect wp-login.php to WooCommerce My Account ── */
 function vehicle_redirect_login_page() {
     $page = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '';
 
@@ -561,20 +593,16 @@ function vehicle_redirect_login_page() {
         exit;
     }
 
-    $action = isset( $_GET['action'] ) ? $_GET['action'] : '';
+    $myaccount_url = vehicle_get_myaccount_url();
+    $action        = isset( $_GET['action'] ) ? $_GET['action'] : '';
 
     if ( empty( $action ) && $_SERVER['REQUEST_METHOD'] === 'GET' ) {
-        wp_safe_redirect( home_url( '/login' ) );
+        wp_safe_redirect( $myaccount_url );
         exit;
     }
 
     if ( $action === 'register' ) {
-        wp_safe_redirect( home_url( '/signup' ) );
-        exit;
-    }
-
-    if ( $action === 'lostpassword' ) {
-        wp_safe_redirect( home_url( '/forgot-password' ) );
+        wp_safe_redirect( $myaccount_url );
         exit;
     }
 }
