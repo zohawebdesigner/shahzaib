@@ -374,6 +374,40 @@ add_action( 'init', function () {
 } );
 
 
+/* ── Validate UK Registration Number Format (Server-Side) ── */
+function vehicle_validate_reg_number( $reg ) {
+    $reg = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', $reg ) );
+
+    if ( strlen( $reg ) < 2 || strlen( $reg ) > 7 ) {
+        return false;
+    }
+
+    return $reg;
+}
+
+
+/* ── Transfer Cookie Reg to WC Session After Login ── */
+function vehicle_transfer_reg_to_session( $user_login, $user ) {
+    if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+        return;
+    }
+
+    $session_reg = WC()->session->get( 'vehicle_reg_number', '' );
+    if ( ! empty( $session_reg ) ) {
+        return;
+    }
+
+    if ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+        $validated  = vehicle_validate_reg_number( $cookie_reg );
+        if ( $validated ) {
+            WC()->session->set( 'vehicle_reg_number', $validated );
+        }
+    }
+}
+add_action( 'wp_login', 'vehicle_transfer_reg_to_session', 10, 2 );
+
+
 /* ── Add Report to Cart via AJAX ── */
 function vehicle_add_report_to_cart() {
     check_ajax_referer( 'vehicle_add_to_cart', 'nonce' );
@@ -383,10 +417,10 @@ function vehicle_add_report_to_cart() {
     }
 
     $reg_number = sanitize_text_field( wp_unslash( $_POST['reg_number'] ?? '' ) );
-    $reg_number = strtoupper( preg_replace( '/[^A-Za-z0-9 ]/', '', $reg_number ) );
+    $reg_number = vehicle_validate_reg_number( $reg_number );
 
-    if ( empty( $reg_number ) || strlen( $reg_number ) < 2 ) {
-        wp_send_json_error( array( 'message' => 'Please enter a valid registration number.' ) );
+    if ( ! $reg_number ) {
+        wp_send_json_error( array( 'message' => 'Please enter a valid UK registration number.' ) );
     }
 
     $product_id = get_option( 'vehicle_report_product_id' );
@@ -424,14 +458,16 @@ function vehicle_checkout_reg_display() {
     }
 
     if ( empty( $reg ) && ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        $reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+        $reg = vehicle_validate_reg_number( $cookie_reg );
+        if ( $reg && function_exists( 'WC' ) && WC()->session ) {
+            WC()->session->set( 'vehicle_reg_number', $reg );
+        }
     }
 
     if ( empty( $reg ) ) {
         return;
     }
-
-    $reg = strtoupper( $reg );
     ?>
     <div class="vehicle-checkout-reg">
         <h3>Vehicle Registration</h3>
@@ -440,27 +476,30 @@ function vehicle_checkout_reg_display() {
             <span class="vehicle-checkout-reg__number"><?php echo esc_html( $reg ); ?></span>
         </div>
         <p class="vehicle-checkout-reg__note">This registration number will be attached to your order.</p>
-        <input type="hidden" name="vehicle_reg_number" value="<?php echo esc_attr( $reg ); ?>">
     </div>
     <?php
 }
 add_action( 'woocommerce_before_order_notes', 'vehicle_checkout_reg_display' );
 
 
-/* ── Save Reg Number as Order Meta ── */
+/* ── Save Reg Number as Order Meta (WC session is authoritative) ── */
 function vehicle_save_order_reg_meta( $order, $data ) {
     $reg = '';
 
-    if ( ! empty( $_POST['vehicle_reg_number'] ) ) {
-        $reg = sanitize_text_field( wp_unslash( $_POST['vehicle_reg_number'] ) );
-    } elseif ( function_exists( 'WC' ) && WC()->session ) {
+    if ( function_exists( 'WC' ) && WC()->session ) {
         $reg = WC()->session->get( 'vehicle_reg_number', '' );
-    } elseif ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        $reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+    }
+
+    if ( empty( $reg ) && ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+        $reg = vehicle_validate_reg_number( $cookie_reg );
     }
 
     if ( ! empty( $reg ) ) {
-        $order->update_meta_data( '_vehicle_reg_number', strtoupper( $reg ) );
+        $validated = vehicle_validate_reg_number( $reg );
+        if ( $validated ) {
+            $order->update_meta_data( '_vehicle_reg_number', $validated );
+        }
     }
 }
 add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 10, 2 );
