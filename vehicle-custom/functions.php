@@ -76,10 +76,7 @@ function vehicle_enqueue_assets() {
 
     wp_localize_script( 'vehicle-main-js', 'vehicleAjax', array(
         'ajaxUrl'            => admin_url( 'admin-ajax.php' ),
-        'signupNonce'        => wp_create_nonce( 'vehicle_signup' ),
-        'loginNonce'         => wp_create_nonce( 'vehicle_login' ),
         'contactNonce'       => wp_create_nonce( 'vehicle_contact' ),
-        'forgotNonce'        => wp_create_nonce( 'vehicle_forgot_password' ),
         'addToCartNonce'     => wp_create_nonce( 'vehicle_add_to_cart' ),
         'isLoggedIn'         => is_user_logged_in(),
         'loginUrl'           => vehicle_get_myaccount_url(),
@@ -94,11 +91,8 @@ add_action( 'wp_enqueue_scripts', 'vehicle_enqueue_assets' );
 
 /* ── Custom Page Templates ── */
 function vehicle_add_page_templates( $templates ) {
-    $templates['page-about.php']           = 'About Us';
-    $templates['page-contact.php']         = 'Contact';
-    $templates['page-login.php']           = 'Login';
-    $templates['page-signup.php']          = 'Sign Up';
-    $templates['page-forgot-password.php'] = 'Forgot Password';
+    $templates['page-about.php']   = 'About Us';
+    $templates['page-contact.php'] = 'Contact';
     return $templates;
 }
 add_filter( 'theme_page_templates', 'vehicle_add_page_templates' );
@@ -137,162 +131,9 @@ add_filter( 'excerpt_length', 'vehicle_excerpt_length' );
 
 
 /* ═══════════════════════════════════════════
-   AUTHENTICATION — AJAX HANDLERS
+   CONTACT FORM — AJAX HANDLER (Fallback)
+   Kept until WPForms/CF7 plugin is configured.
    ═══════════════════════════════════════════ */
-
-/* ── Signup ── */
-function vehicle_handle_signup() {
-    check_ajax_referer( 'vehicle_signup', 'nonce' );
-
-    $first_name       = sanitize_text_field( wp_unslash( $_POST['first_name'] ?? '' ) );
-    $last_name        = sanitize_text_field( wp_unslash( $_POST['last_name'] ?? '' ) );
-    $username         = sanitize_user( wp_unslash( $_POST['username'] ?? '' ) );
-    $email            = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
-    $password         = $_POST['password'] ?? '';
-    $password_confirm = $_POST['password_confirm'] ?? '';
-
-    if ( empty( $first_name ) || empty( $last_name ) || empty( $username ) || empty( $email ) || empty( $password ) ) {
-        wp_send_json_error( array( 'message' => 'All fields are required.' ) );
-    }
-
-    if ( strlen( $username ) < 3 ) {
-        wp_send_json_error( array( 'message' => 'Username must be at least 3 characters.' ) );
-    }
-
-    if ( ! is_email( $email ) ) {
-        wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
-    }
-
-    if ( strlen( $password ) < 8 ) {
-        wp_send_json_error( array( 'message' => 'Password must be at least 8 characters.' ) );
-    }
-
-    if ( $password !== $password_confirm ) {
-        wp_send_json_error( array( 'message' => 'Passwords do not match.' ) );
-    }
-
-    if ( username_exists( $username ) ) {
-        wp_send_json_error( array( 'message' => 'This username is already taken.' ) );
-    }
-
-    if ( email_exists( $email ) ) {
-        wp_send_json_error( array( 'message' => 'An account with this email already exists.' ) );
-    }
-
-    $user_id = wp_create_user( $username, $password, $email );
-
-    if ( is_wp_error( $user_id ) ) {
-        wp_send_json_error( array( 'message' => $user_id->get_error_message() ) );
-    }
-
-    wp_update_user( array(
-        'ID'         => $user_id,
-        'first_name' => $first_name,
-        'last_name'  => $last_name,
-    ) );
-
-    $creds = array(
-        'user_login'    => $username,
-        'user_password' => $password,
-        'remember'      => true,
-    );
-    $signon = wp_signon( $creds, is_ssl() );
-
-    if ( is_wp_error( $signon ) ) {
-        wp_send_json_success( array(
-            'message'  => 'Account created. Please log in.',
-            'redirect' => home_url( '/login' ),
-        ) );
-    }
-
-    wp_set_current_user( $user_id );
-
-    wp_send_json_success( array(
-        'message'  => 'Account created successfully! Redirecting…',
-        'redirect' => home_url( '/' ),
-    ) );
-}
-add_action( 'wp_ajax_nopriv_vehicle_signup', 'vehicle_handle_signup' );
-
-
-/* ── Login ── */
-function vehicle_handle_login() {
-    check_ajax_referer( 'vehicle_login', 'nonce' );
-
-    $login    = sanitize_text_field( wp_unslash( $_POST['login'] ?? '' ) );
-    $password = $_POST['password'] ?? '';
-    $remember = ! empty( $_POST['remember'] );
-
-    if ( empty( $login ) || empty( $password ) ) {
-        wp_send_json_error( array( 'message' => 'Please enter your username or email and password.' ) );
-    }
-
-    $creds = array(
-        'user_login'    => $login,
-        'user_password' => $password,
-        'remember'      => $remember,
-    );
-
-    $user = wp_signon( $creds, is_ssl() );
-
-    if ( is_wp_error( $user ) ) {
-        $code = $user->get_error_code();
-        if ( in_array( $code, array( 'invalid_username', 'invalid_email' ), true ) ) {
-            wp_send_json_error( array( 'message' => 'No account found with that username or email.' ) );
-        }
-        wp_send_json_error( array( 'message' => 'Incorrect password. Please try again.' ) );
-    }
-
-    wp_set_current_user( $user->ID );
-
-    wp_send_json_success( array(
-        'message'  => 'Login successful! Redirecting…',
-        'redirect' => home_url( '/' ),
-    ) );
-}
-add_action( 'wp_ajax_nopriv_vehicle_login', 'vehicle_handle_login' );
-
-
-/* ── Forgot Password ── */
-function vehicle_handle_forgot_password() {
-    check_ajax_referer( 'vehicle_forgot_password', 'nonce' );
-
-    $email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
-
-    if ( empty( $email ) || ! is_email( $email ) ) {
-        wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
-    }
-
-    $generic_msg = 'If an account exists with that email, we\'ve sent a password reset link.';
-
-    $user = get_user_by( 'email', $email );
-    if ( ! $user ) {
-        wp_send_json_success( array( 'message' => $generic_msg ) );
-        return;
-    }
-
-    $key = get_password_reset_key( $user );
-
-    if ( is_wp_error( $key ) ) {
-        wp_send_json_error( array( 'message' => 'Could not generate reset link. Please try again later.' ) );
-    }
-
-    $reset_url = network_site_url( 'wp-login.php?action=rp&key=' . $key . '&login=' . rawurlencode( $user->user_login ), 'login' );
-
-    $subject = 'Password Reset — ' . get_bloginfo( 'name' );
-    $body    = '<p>Hello ' . esc_html( $user->first_name ?: $user->user_login ) . ',</p>';
-    $body   .= '<p>We received a request to reset your password. Click the link below to set a new one:</p>';
-    $body   .= '<p><a href="' . esc_url( $reset_url ) . '">Reset Your Password</a></p>';
-    $body   .= '<p>If you didn\'t request this, you can safely ignore this email.</p>';
-    $body   .= '<p>— ' . get_bloginfo( 'name' ) . '</p>';
-
-    $headers = array( 'Content-Type: text/html; charset=UTF-8' );
-    wp_mail( $user->user_email, $subject, $body, $headers );
-
-    wp_send_json_success( array( 'message' => $generic_msg ) );
-}
-add_action( 'wp_ajax_nopriv_vehicle_forgot_password', 'vehicle_handle_forgot_password' );
-
 
 /* ── Contact Form ── */
 function vehicle_handle_contact() {
