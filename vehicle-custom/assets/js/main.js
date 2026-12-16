@@ -191,6 +191,11 @@
         var plateInput = document.querySelector('.plate-input__field');
         if (!plateInput) return;
 
+        var savedReg = getCookie('vehicle_reg_number');
+        if (savedReg && plateInput.value === '') {
+            plateInput.value = savedReg.toUpperCase().replace(/[^A-Z0-9 ]/g, '');
+        }
+
         plateInput.addEventListener('input', function () {
             this.value = this.value.toUpperCase().replace(/[^A-Z0-9 ]/g, '');
         });
@@ -315,18 +320,18 @@
         var heroTl = gsap.timeline({ delay: 0.1 });
 
         heroTl
-            .from('.hero__badge', { y: 20, opacity: 0, duration: 0.6 })
-            .from('.hero__title', { y: 40, opacity: 0, duration: 0.8 }, '-=0.3')
-            .from('.hero__subtitle', { y: 30, opacity: 0, duration: 0.7 }, '-=0.4')
-            .from('.hero__search', { y: 20, opacity: 0, duration: 0.6 }, '-=0.3')
-            .from('.hero__trust-item', { y: 15, opacity: 0, stagger: 0.1, duration: 0.5 }, '-=0.2')
-            .from('.hero__card', { y: 40, opacity: 0, scale: 0.96, duration: 1, ease: 'power2.out' }, '-=0.6');
+            .from('.hero__badge', { y: 20, autoAlpha: 0, duration: 0.6 })
+            .from('.hero__title', { y: 40, autoAlpha: 0, duration: 0.8 }, '-=0.3')
+            .from('.hero__subtitle', { y: 30, autoAlpha: 0, duration: 0.7 }, '-=0.4')
+            .from('.hero__search', { y: 20, autoAlpha: 0, duration: 0.6 }, '-=0.3')
+            .from('.hero__trust-item', { y: 15, autoAlpha: 0, stagger: 0.1, duration: 0.5 }, '-=0.2')
+            .from('.hero__card', { y: 40, autoAlpha: 0, scale: 0.96, duration: 1, ease: 'power2.out' }, '-=0.6');
 
         /* Scroll-triggered fade-ups */
         gsap.utils.toArray('[data-anim="fade-up"]').forEach(function (el) {
             gsap.from(el, {
                 scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none none' },
-                y: 40, opacity: 0, duration: 0.8, ease: 'power3.out'
+                y: 40, autoAlpha: 0, duration: 0.8, ease: 'power3.out'
             });
         });
 
@@ -340,16 +345,16 @@
             var title = header.querySelector('.section-title');
             var subtitle = header.querySelector('.section-subtitle');
 
-            if (label) tl.from(label, { y: 20, opacity: 0, duration: 0.5 });
-            if (title) tl.from(title, { y: 30, opacity: 0, duration: 0.6 }, '-=0.2');
-            if (subtitle) tl.from(subtitle, { y: 20, opacity: 0, duration: 0.5 }, '-=0.2');
+            if (label) tl.from(label, { y: 20, autoAlpha: 0, duration: 0.5 });
+            if (title) tl.from(title, { y: 30, autoAlpha: 0, duration: 0.6 }, '-=0.2');
+            if (subtitle) tl.from(subtitle, { y: 20, autoAlpha: 0, duration: 0.5 }, '-=0.2');
         });
 
         /* Steps */
         gsap.utils.toArray('.step').forEach(function (step, i) {
             gsap.from(step, {
                 scrollTrigger: { trigger: step, start: 'top 85%', toggleActions: 'play none none none' },
-                y: 30, opacity: 0, duration: 0.7, delay: i * 0.15
+                y: 30, autoAlpha: 0, duration: 0.7, delay: i * 0.15
             });
         });
 
@@ -357,7 +362,7 @@
         gsap.utils.toArray('.trust__card').forEach(function (card, i) {
             gsap.from(card, {
                 scrollTrigger: { trigger: card, start: 'top 88%', toggleActions: 'play none none none' },
-                y: 30, opacity: 0, duration: 0.7, delay: i * 0.1
+                y: 30, autoAlpha: 0, duration: 0.7, delay: i * 0.1
             });
         });
 
@@ -365,7 +370,7 @@
         gsap.utils.toArray('.cta-section__inner').forEach(function (el) {
             gsap.from(el, {
                 scrollTrigger: { trigger: el, start: 'top 85%', toggleActions: 'play none none none' },
-                y: 40, opacity: 0, scale: 0.98, duration: 0.9, ease: 'power2.out'
+                y: 40, autoAlpha: 0, scale: 0.98, duration: 0.9, ease: 'power2.out'
             });
         });
 
@@ -377,16 +382,16 @@
             var phTitle = pageHero.querySelector('.page-hero__title');
             var phSub = pageHero.querySelector('.page-hero__subtitle');
 
-            if (phLabel) phTl.from(phLabel, { y: 20, opacity: 0, duration: 0.5 });
-            if (phTitle) phTl.from(phTitle, { y: 30, opacity: 0, duration: 0.7 }, '-=0.2');
-            if (phSub) phTl.from(phSub, { y: 20, opacity: 0, duration: 0.5 }, '-=0.2');
+            if (phLabel) phTl.from(phLabel, { y: 20, autoAlpha: 0, duration: 0.5 });
+            if (phTitle) phTl.from(phTitle, { y: 30, autoAlpha: 0, duration: 0.7 }, '-=0.2');
+            if (phSub) phTl.from(phSub, { y: 20, autoAlpha: 0, duration: 0.5 }, '-=0.2');
         }
 
         /* Auth Card */
         var authCard = document.querySelector('.auth-card');
         if (authCard) {
             gsap.from(authCard, {
-                y: 30, opacity: 0, scale: 0.98, duration: 0.8, delay: 0.1, ease: 'power3.out'
+                y: 30, autoAlpha: 0, scale: 0.98, duration: 0.8, delay: 0.1, ease: 'power3.out'
             });
         }
 

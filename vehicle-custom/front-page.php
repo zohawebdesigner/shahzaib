@@ -98,28 +98,28 @@
             <p class="section-subtitle">We believe in providing clear, honest vehicle information to help UK motorists make better decisions.</p>
         </div>
         <div class="trust__grid">
-            <div class="trust__card" data-anim="fade-up">
+            <div class="trust__card">
                 <div class="trust__icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
                 <h3 class="trust__heading">Straightforward Service</h3>
                 <p class="trust__text">No hidden fees, no confusing add-ons. We provide clear vehicle report services with transparent pricing.</p>
             </div>
-            <div class="trust__card" data-anim="fade-up">
+            <div class="trust__card">
                 <div class="trust__icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </div>
                 <h3 class="trust__heading">Secure Checkout</h3>
                 <p class="trust__text">Your payment information is protected with industry-standard encryption and secure payment processing.</p>
             </div>
-            <div class="trust__card" data-anim="fade-up">
+            <div class="trust__card">
                 <div class="trust__icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 </div>
                 <h3 class="trust__heading">UK-Focused Support</h3>
                 <p class="trust__text">Our team is based in the United Kingdom. Get in touch with real people who understand UK vehicle matters.</p>
             </div>
-            <div class="trust__card" data-anim="fade-up">
+            <div class="trust__card">
                 <div class="trust__icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
@@ -139,7 +139,7 @@
             <p class="section-subtitle">Getting your vehicle report is quick and easy. Follow these simple steps to get started.</p>
         </div>
         <div class="steps">
-            <div class="step" data-anim="fade-up">
+            <div class="step">
                 <div class="step__number">01</div>
                 <div class="step__content">
                     <h3 class="step__title">Enter Registration</h3>
@@ -147,7 +147,7 @@
                 </div>
             </div>
             <div class="step__connector"></div>
-            <div class="step" data-anim="fade-up">
+            <div class="step">
                 <div class="step__number">02</div>
                 <div class="step__content">
                     <h3 class="step__title">Place Your Order</h3>
@@ -155,7 +155,7 @@
                 </div>
             </div>
             <div class="step__connector"></div>
-            <div class="step" data-anim="fade-up">
+            <div class="step">
                 <div class="step__number">03</div>
                 <div class="step__content">
                     <h3 class="step__title">Receive Your Report</h3>
@@ -243,7 +243,7 @@
 <!-- ═══ FINAL CTA ═══ -->
 <section class="cta-section" id="cta">
     <div class="container">
-        <div class="cta-section__inner" data-anim="fade-up">
+        <div class="cta-section__inner">
             <h2 class="cta-section__title">Make Your Next Vehicle Decision With Confidence.</h2>
             <p class="cta-section__text">Enter your vehicle registration number and get started with a comprehensive vehicle report today.</p>
             <a href="#hero" class="btn btn--primary btn--lg">
