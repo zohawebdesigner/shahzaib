@@ -50,7 +50,7 @@
             <div class="hero__card">
                 <div class="hero__card-header">
                     <div class="hero__card-dot hero__card-dot--green"></div>
-                    <span>Vehicle Report Preview</span>
+                    <span>Sample Report — For Illustration Only</span>
                 </div>
                 <div class="hero__card-body">
                     <div class="hero__card-row">
@@ -143,7 +143,7 @@
                 <div class="step__number">01</div>
                 <div class="step__content">
                     <h3 class="step__title">Enter Registration</h3>
-                    <p class="step__text">Enter the vehicle's registration number into our search. We'll identify the vehicle and confirm the details.</p>
+                    <p class="step__text">Enter the vehicle's registration number into our search to begin your vehicle report order.</p>
                 </div>
             </div>
             <div class="step__connector"></div>

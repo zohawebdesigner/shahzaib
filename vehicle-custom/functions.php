@@ -356,14 +356,6 @@ function vehicle_checkout_reg_display() {
         $reg = WC()->session->get( 'vehicle_reg_number', '' );
     }
 
-    if ( empty( $reg ) && ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
-        $reg = vehicle_validate_reg_number( $cookie_reg );
-        if ( $reg && function_exists( 'WC' ) && WC()->session ) {
-            WC()->session->set( 'vehicle_reg_number', $reg );
-        }
-    }
-
     if ( empty( $reg ) ) {
         return;
     }
@@ -389,11 +381,6 @@ function vehicle_save_order_reg_meta( $order, $data ) {
         $reg = WC()->session->get( 'vehicle_reg_number', '' );
     }
 
-    if ( empty( $reg ) && ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
-        $reg = vehicle_validate_reg_number( $cookie_reg );
-    }
-
     if ( ! empty( $reg ) ) {
         $validated = vehicle_validate_reg_number( $reg );
         if ( $validated ) {
@@ -406,6 +393,11 @@ add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 
 
 /* ── Clear Stored Reg After Successful Order ── */
 function vehicle_clear_reg_after_order( $order_id ) {
+    $order = wc_get_order( $order_id );
+    if ( ! $order || $order->has_status( array( 'failed', 'cancelled' ) ) ) {
+        return;
+    }
+
     if ( function_exists( 'WC' ) && WC()->session ) {
         WC()->session->set( 'vehicle_reg_number', '' );
     }
@@ -454,7 +446,16 @@ function vehicle_admin_order_reg_display( $order ) {
 add_action( 'woocommerce_admin_order_data_after_billing_address', 'vehicle_admin_order_reg_display' );
 
 
-/* ── Add Reg Column to Admin Orders List ── */
+/* ── Declare HPOS Compatibility ── */
+function vehicle_declare_hpos_compat() {
+    if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+    }
+}
+add_action( 'before_woocommerce_init', 'vehicle_declare_hpos_compat' );
+
+
+/* ── Add Reg Column to Admin Orders List (Legacy + HPOS) ── */
 function vehicle_admin_orders_column( $columns ) {
     $reordered = array();
     foreach ( $columns as $key => $label ) {
@@ -466,6 +467,7 @@ function vehicle_admin_orders_column( $columns ) {
     return $reordered;
 }
 add_filter( 'manage_edit-shop_order_columns', 'vehicle_admin_orders_column' );
+add_filter( 'manage_woocommerce_page_wc-orders_columns', 'vehicle_admin_orders_column' );
 
 function vehicle_admin_orders_column_content( $column, $post_id ) {
     if ( $column !== 'vehicle_reg' ) {
@@ -480,6 +482,19 @@ function vehicle_admin_orders_column_content( $column, $post_id ) {
     }
 }
 add_action( 'manage_shop_order_posts_custom_column', 'vehicle_admin_orders_column_content', 10, 2 );
+
+function vehicle_hpos_orders_column_content( $column, $order ) {
+    if ( $column !== 'vehicle_reg' ) {
+        return;
+    }
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( $reg ) {
+        echo '<span style="font-family:monospace;font-weight:bold;letter-spacing:0.05em;">' . esc_html( $reg ) . '</span>';
+    } else {
+        echo '—';
+    }
+}
+add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'vehicle_hpos_orders_column_content', 10, 2 );
 
 
 /* ── Include Reg Number in WooCommerce Order Emails ── */
