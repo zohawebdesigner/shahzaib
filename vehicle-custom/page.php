@@ -2,7 +2,10 @@
 
 <section class="page-hero">
     <div class="container">
-        <h1 class="page-hero__title"><?php the_title(); ?></h1>
+        <div class="page-hero-content">
+            <div class="page-breadcrumb"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / <?php the_title(); ?></div>
+            <h1><?php the_title(); ?></h1>
+        </div>
     </div>
 </section>
 

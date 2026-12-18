@@ -7,78 +7,125 @@ get_header();
 
 <section class="page-hero">
     <div class="container">
-        <span class="section-label">About Us</span>
-        <h1 class="page-hero__title">Who We Are</h1>
-        <p class="page-hero__subtitle">A UK-based vehicle report service focused on transparency, simplicity, and trust.</p>
+        <div class="page-hero-content">
+            <div class="page-breadcrumb"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / About</div>
+            <h1>Independent vehicle data, built for real buyers.</h1>
+            <p>MotorValidate is a UK vehicle history service. We compile official and industry records into one document that a private buyer or an independent dealer can read before money changes hands.</p>
+        </div>
     </div>
 </section>
 
-<section class="about-content">
-    <div class="container container--narrow">
-        <div class="about-block" data-anim="fade-up">
-            <h2 class="about-block__title">Our Mission</h2>
-            <p>We believe that buying a used vehicle should not be a stressful experience. Our mission is to provide UK motorists with clear, comprehensive vehicle information so they can make more confident purchasing decisions.</p>
-            <p>VehicleReport.uk was created to offer a straightforward, transparent vehicle history report service. We focus on what matters: giving you the information you need, in a clear format, with honest pricing.</p>
-        </div>
-
-        <div class="about-block" data-anim="fade-up">
-            <h2 class="about-block__title">What We Do</h2>
-            <p>We provide vehicle history reports for UK-registered vehicles. Our reports are designed to give you a comprehensive overview of a vehicle's background, helping you understand its history before making a purchase.</p>
-            <p>Each report is carefully prepared by our team and delivered directly to your account and email, ensuring you have the information at your fingertips when you need it most.</p>
-        </div>
-
-        <div class="about-block" data-anim="fade-up">
-            <h2 class="about-block__title">Our Values</h2>
-            <div class="about-values">
-                <div class="about-value">
-                    <div class="about-value__icon">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clr-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    </div>
-                    <h3>Transparency</h3>
-                    <p>We are upfront about our service, our pricing, and what our reports include. No hidden surprises.</p>
-                </div>
-                <div class="about-value">
-                    <div class="about-value__icon">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clr-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                    </div>
-                    <h3>Customer Focus</h3>
-                    <p>Everything we do is designed with our customers in mind. From our website to our reports, simplicity is key.</p>
-                </div>
-                <div class="about-value">
-                    <div class="about-value__icon">
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--clr-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-                    </div>
-                    <h3>UK-Based</h3>
-                    <p>We are a genuine UK business. Our team operates from the United Kingdom, serving UK motorists.</p>
-                </div>
+<!-- Honest stats: no fabricated figures, framed around delivery and service, not automated speed claims -->
+<section class="stats-band">
+    <div class="container">
+        <div class="stats-row">
+            <div class="stat-item">
+                <div class="stat-num">UK</div>
+                <div class="stat-label">Based team</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">1</div>
+                <div class="stat-label">One-off payment, no subscription</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num" data-count="1" data-suffix=" day" data-prefix="">1 day</div>
+                <div class="stat-label">Usual delivery time</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-num">PDF</div>
+                <div class="stat-label">Delivered by email</div>
             </div>
         </div>
+    </div>
+</section>
 
-        <div class="about-block" data-anim="fade-up">
-            <h2 class="about-block__title">Our Business Details</h2>
-            <div class="about-business-card">
-                <p><strong>[Your Company Name Ltd]</strong></p>
-                <p>[Your UK Business Address]</p>
-                <p>[City, Postcode]</p>
-                <p>Company No. [Your Company Number]</p>
-                <p>Registered in England &amp; Wales</p>
-                <p>Email: [your@email.co.uk]</p>
-                <p>Phone: [Your UK Phone Number]</p>
+<!-- Story -->
+<section class="info-section">
+    <div class="container">
+        <div class="info-grid">
+            <div class="reveal">
+                <div class="section-label">Our story</div>
+                <h2>Started because the existing options felt like data dumps.</h2>
+                <p>When we first looked at buying a used car, the available reports felt like raw database exports wrapped in branding. Important flags were buried, the language was jargon-heavy, and there was no help for someone who had never read one before.</p>
+                <p>So we built the report we wanted to receive. One document, structured around risk, written in plain English, with the supporting detail behind it. That approach became MotorValidate.</p>
+            </div>
+            <div class="reveal">
+                <div class="section-label">How we work</div>
+                <h2>Official sources, independent service.</h2>
+                <p>Our team checks available records from DVLA, DVSA, finance houses, insurance write-off registers and police markers for each report we compile. We are not part of, or affiliated with, any government body.</p>
+                <p>The report reflects what those sources hold on the day of the check. We do not advise on whether to buy a vehicle. We give you the structured record so you can make that call yourself.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Values -->
+<section class="about-values">
+    <div class="container">
+        <div class="reveal" style="text-align:center; max-width:560px; margin:0 auto;">
+            <div class="section-label" style="justify-content:center;">What we stand for</div>
+            <h2>The principles behind the report.</h2>
+        </div>
+        <div class="values-grid">
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <h3>Accuracy first</h3>
+                <p>Every data point in the report is sourced from official or regulated industry records. We do not estimate, infer or pad.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <h3>Clarity over volume</h3>
+                <p>A shorter document that highlights what matters is more useful at a viewing than a 40-page data export. We write for people, not systems.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                </div>
+                <h3>No hidden fees</h3>
+                <p><?php echo esc_html( vehicle_get_report_price() ); ?> for the complete check. No subscription, no upsell tiers, no premium unlock. What you pay is what you get.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                </div>
+                <h3>Independence</h3>
+                <p>We are not affiliated with DVLA, DVSA, any car dealer or any finance provider. The report serves the buyer, not the seller.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <h3>Prompt, honest turnaround</h3>
+                <p>Reports are compiled by our team and are usually emailed within 1 business day — not an instant, automated result.</p>
+            </div>
+            <div class="value-card">
+                <div class="value-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <h3>UK-focused</h3>
+                <p>Built for the UK used-car market. Current and historic registration formats. The data sources, the language and the format are all British.</p>
             </div>
         </div>
     </div>
 </section>
 
 <!-- CTA -->
-<section class="cta-section">
+<section class="cta-banner">
     <div class="container">
-        <div class="cta-section__inner" data-anim="fade-up">
-            <h2 class="cta-section__title">Ready to Get Your Vehicle Report?</h2>
-            <p class="cta-section__text">Enter your vehicle registration number and get started today.</p>
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>#hero" class="btn btn--primary btn--lg">
-                Get Your Vehicle Report
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </a>
+        <div class="cta-inner reveal">
+            <h2>Check the registration before you agree a price.</h2>
+            <div class="cta-right">
+                <div class="cta-bullets">
+                    <span><?php echo esc_html( vehicle_get_report_price() ); ?> once</span>
+                    <span>PDF by email</span>
+                    <span>No subscription</span>
+                </div>
+                <a href="<?php echo esc_url( home_url( '/#home' ) ); ?>" class="btn-primary">Start a vehicle check</a>
+            </div>
         </div>
     </div>
 </section>

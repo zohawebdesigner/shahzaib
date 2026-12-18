@@ -11,80 +11,39 @@
 
 <!-- Preloader -->
 <div class="preloader" id="preloader">
-    <div class="preloader__inner">
-        <div class="preloader__logo">
-            <span class="preloader__icon">
-                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                    <rect width="40" height="40" rx="10" fill="var(--clr-primary)"/>
-                    <path d="M12 20L18 26L28 14" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </span>
-        </div>
-        <div class="preloader__bar">
-            <div class="preloader__bar-fill"></div>
-        </div>
+    <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo.webp' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="preloader-logo">
+    <div class="preloader-bar-wrap">
+        <div class="preloader-bar"></div>
     </div>
 </div>
 
 <!-- Site Header -->
 <header class="site-header" id="siteHeader">
-    <div class="container">
-        <nav class="nav">
-            <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="nav__logo" aria-label="<?php bloginfo( 'name' ); ?>">
-                <span class="nav__logo-icon">
-                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-                        <rect width="32" height="32" rx="8" fill="var(--clr-primary)"/>
-                        <path d="M10 16L14 20L22 12" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </span>
-                <span class="nav__logo-text">VehicleReport<span class="nav__logo-accent">.uk</span></span>
-            </a>
+    <nav class="nav-inner">
+        <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="logo">
+            <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo.webp' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img">
+        </a>
 
-            <ul class="nav__links" id="navLinks">
-                <li><a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="nav__link">Home</a></li>
-                <li><a href="#how-it-works" class="nav__link">How It Works</a></li>
-                <li><a href="<?php echo esc_url( home_url( '/about' ) ); ?>" class="nav__link">About Us</a></li>
-                <li><a href="<?php echo esc_url( home_url( '/contact' ) ); ?>" class="nav__link">Contact</a></li>
-            </ul>
-
-            <div class="nav__actions">
-                <?php if ( is_user_logged_in() ) : ?>
-                    <a href="<?php echo esc_url( wp_logout_url( home_url() ) ); ?>" class="nav__link nav__link--auth">Logout</a>
-                    <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="nav__link nav__link--auth">My Account</a>
-                <?php else : ?>
-                    <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="nav__link nav__link--auth">Log In</a>
-                <?php endif; ?>
-                <a href="#hero" class="btn btn--primary btn--sm nav__cta">Get Vehicle Report</a>
-            </div>
-
-            <button class="nav__toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
-                <span class="nav__toggle-line"></span>
-                <span class="nav__toggle-line"></span>
-                <span class="nav__toggle-line"></span>
-            </button>
-        </nav>
-    </div>
-</header>
-
-<!-- Mobile Menu Overlay -->
-<div class="mobile-menu" id="mobileMenu">
-    <div class="mobile-menu__inner">
-        <ul class="mobile-menu__links">
-            <li><a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="mobile-menu__link">Home</a></li>
-            <li><a href="#how-it-works" class="mobile-menu__link">How It Works</a></li>
-            <li><a href="<?php echo esc_url( home_url( '/about' ) ); ?>" class="mobile-menu__link">About Us</a></li>
-            <li><a href="<?php echo esc_url( home_url( '/contact' ) ); ?>" class="mobile-menu__link">Contact</a></li>
-        </ul>
-        <div class="mobile-menu__actions">
+        <div class="nav-links" id="navLinks">
+            <a href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo is_front_page() ? ' class="active"' : ''; ?>>Home</a>
+            <a href="<?php echo esc_url( home_url( '/#inspection' ) ); ?>">Reports</a>
+            <a href="<?php echo esc_url( home_url( '/financing' ) ); ?>">Financing</a>
+            <a href="<?php echo esc_url( home_url( '/about' ) ); ?>">About</a>
+            <a href="<?php echo esc_url( home_url( '/contact' ) ); ?>">Contact</a>
             <?php if ( is_user_logged_in() ) : ?>
-                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="btn btn--primary btn--full">My Account</a>
+                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">My Account</a>
+                <a href="<?php echo esc_url( wp_logout_url( home_url() ) ); ?>">Log Out</a>
             <?php else : ?>
-                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="btn btn--outline btn--full">Log In</a>
-                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>" class="btn btn--primary btn--full">Sign Up</a>
+                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">Log In</a>
             <?php endif; ?>
-            <a href="#hero" class="btn btn--primary btn--full mobile-menu__cta">Get Vehicle Report</a>
+            <a href="<?php echo esc_url( home_url( '/#home' ) ); ?>" class="nav-cta">Check a vehicle</a>
         </div>
-    </div>
-</div>
+
+        <button class="nav-toggle" id="navToggle" aria-label="Menu">
+            <span></span><span></span><span></span>
+        </button>
+    </nav>
+    <div class="nav-overlay" id="navOverlay"></div>
+</header>
 
 <main class="site-main">

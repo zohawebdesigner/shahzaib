@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'VEHICLE_THEME_VERSION', '1.0.0' );
+define( 'VEHICLE_THEME_VERSION', '2.0.0' );
 define( 'VEHICLE_THEME_DIR', get_template_directory() );
 define( 'VEHICLE_THEME_URI', get_template_directory_uri() );
 
@@ -31,7 +31,7 @@ add_action( 'after_setup_theme', 'vehicle_theme_setup' );
 function vehicle_enqueue_assets() {
     wp_enqueue_style(
         'vehicle-google-fonts',
-        'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&display=swap',
+        'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
         array(),
         null
     );
@@ -91,8 +91,9 @@ add_action( 'wp_enqueue_scripts', 'vehicle_enqueue_assets' );
 
 /* ── Custom Page Templates ── */
 function vehicle_add_page_templates( $templates ) {
-    $templates['page-about.php']   = 'About Us';
-    $templates['page-contact.php'] = 'Contact';
+    $templates['page-about.php']     = 'About Us';
+    $templates['page-contact.php']   = 'Contact';
+    $templates['page-financing.php'] = 'Vehicle Financing';
     return $templates;
 }
 add_filter( 'theme_page_templates', 'vehicle_add_page_templates' );
@@ -120,6 +121,24 @@ function vehicle_get_myaccount_url() {
         }
     }
     return wp_login_url();
+}
+
+
+/* ── Dynamic Report Price (never hardcode the price in templates) ── */
+function vehicle_get_report_price( $with_symbol = true ) {
+    $product_id = get_option( 'vehicle_report_product_id' );
+
+    if ( $product_id && function_exists( 'wc_get_product' ) ) {
+        $product = wc_get_product( $product_id );
+        if ( $product ) {
+            $price = $product->get_price();
+            if ( $price !== '' ) {
+                return $with_symbol ? '£' . number_format( (float) $price, 2 ) : number_format( (float) $price, 2 );
+            }
+        }
+    }
+
+    return $with_symbol ? '£[price]' : '[price]';
 }
 
 
@@ -438,9 +457,9 @@ function vehicle_admin_order_reg_display( $order ) {
         return;
     }
 
-    echo '<div style="margin-top:16px;padding:12px 16px;background:#fefb00;border:2px solid #111;border-radius:6px;display:inline-block;">';
-    echo '<strong>Vehicle Registration:</strong> ';
-    echo '<span style="font-family:monospace;font-size:1.15em;font-weight:bold;letter-spacing:0.08em;">' . esc_html( $reg ) . '</span>';
+    echo '<div style="margin-top:16px;padding:12px 16px;background:#e8f9f0;border:2px solid #0b1a2b;border-radius:8px;display:inline-block;">';
+    echo '<strong style="color:#0b1a2b;">Vehicle Registration:</strong> ';
+    echo '<span style="font-family:monospace;font-size:1.15em;font-weight:bold;letter-spacing:0.08em;color:#0b1a2b;">' . esc_html( $reg ) . '</span>';
     echo '</div>';
 }
 add_action( 'woocommerce_admin_order_data_after_billing_address', 'vehicle_admin_order_reg_display' );
@@ -509,9 +528,9 @@ function vehicle_email_reg_number( $order, $sent_to_admin, $plain_text ) {
         return;
     }
 
-    echo '<div style="margin:16px 0;padding:16px;background:#fefb00;border:2px solid #111;border-radius:8px;text-align:center;">';
+    echo '<div style="margin:16px 0;padding:16px;background:#e8f9f0;border:2px solid #0b1a2b;border-radius:10px;text-align:center;">';
     echo '<p style="margin:0 0 4px;font-size:12px;color:#555;">Vehicle Registration Number</p>';
-    echo '<p style="margin:0;font-family:monospace;font-size:20px;font-weight:bold;letter-spacing:0.08em;color:#111;">' . esc_html( $reg ) . '</p>';
+    echo '<p style="margin:0;font-family:monospace;font-size:20px;font-weight:bold;letter-spacing:0.08em;color:#0b1a2b;">' . esc_html( $reg ) . '</p>';
     echo '</div>';
 }
 add_action( 'woocommerce_email_after_order_table', 'vehicle_email_reg_number', 10, 3 );

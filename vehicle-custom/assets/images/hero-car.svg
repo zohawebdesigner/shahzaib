@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d2137"/>
+      <stop offset="100%" stop-color="#1a3a5c"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a1a2e"/>
+      <stop offset="100%" stop-color="#0f0f1a"/>
+    </linearGradient>
+    <linearGradient id="carBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e63946"/>
+      <stop offset="100%" stop-color="#c1121f"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4cc9f0"/>
+      <stop offset="100%" stop-color="#2a6f97"/>
+    </linearGradient>
+    <linearGradient id="headlight" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffd60a"/>
+      <stop offset="100%" stop-color="#fff3b0"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="8" result="glow"/>
+      <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softGlow">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="500" fill="url(#sky)"/>
+
+  <!-- Stars -->
+  <circle cx="120" cy="60" r="1" fill="rgba(255,255,255,0.4)"/>
+  <circle cx="300" cy="40" r="1.5" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="500" cy="80" r="1" fill="rgba(255,255,255,0.5)"/>
+  <circle cx="650" cy="50" r="1.2" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="750" cy="100" r="1" fill="rgba(255,255,255,0.4)"/>
+  <circle cx="200" cy="120" r="0.8" fill="rgba(255,255,255,0.3)"/>
+  <circle cx="580" cy="30" r="1.3" fill="rgba(255,255,255,0.35)"/>
+
+  <!-- City silhouette -->
+  <path d="M0 300 L0 260 L40 260 L40 240 L60 240 L60 220 L80 220 L80 250 L120 250 L120 200 L140 200 L140 180 L160 180 L160 230 L200 230 L200 190 L220 190 L220 160 L240 160 L240 200 L260 200 L260 240 L300 240 L300 210 L320 210 L320 180 L340 180 L340 220 L380 220 L380 250 L420 250 L420 220 L440 220 L440 190 L460 190 L460 230 L500 230 L500 260 L540 260 L540 230 L560 230 L560 200 L580 200 L580 240 L620 240 L620 270 L660 270 L660 240 L680 240 L680 260 L720 260 L720 280 L760 280 L760 260 L800 260 L800 300 Z" fill="rgba(10,20,35,0.6)"/>
+
+  <!-- Road -->
+  <rect y="340" width="800" height="160" fill="url(#road)"/>
+  <line x1="0" y1="380" x2="800" y2="380" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="20,15"/>
+
+  <!-- Road reflections -->
+  <rect x="200" y="395" width="60" height="2" rx="1" fill="rgba(255,210,10,0.08)"/>
+  <rect x="400" y="410" width="80" height="2" rx="1" fill="rgba(230,57,70,0.06)"/>
+
+  <!-- Headlight beam -->
+  <path d="M620 310 L800 260 L800 350 Z" fill="rgba(255,214,10,0.03)" filter="url(#softGlow)"/>
+
+  <!-- CAR BODY -->
+  <!-- Main body -->
+  <path d="M180 330 Q180 300 220 290 L310 265 Q350 250 420 250 L520 255 Q570 258 600 275 L640 295 Q670 305 670 330 Z" fill="url(#carBody)"/>
+
+  <!-- Roof line -->
+  <path d="M310 265 Q320 240 360 230 L480 228 Q530 232 540 255 L520 255 Q490 250 420 250 L360 252 Z" fill="url(#glass)" opacity="0.8"/>
+
+  <!-- Glass reflection -->
+  <path d="M330 260 Q335 245 365 237 L440 235 Q460 236 470 240 L465 252 Z" fill="rgba(255,255,255,0.15)"/>
+
+  <!-- Body line -->
+  <path d="M200 315 Q300 308 450 310 Q600 312 660 318" stroke="rgba(255,255,255,0.15)" stroke-width="1" fill="none"/>
+
+  <!-- Rear light -->
+  <rect x="185" y="300" width="12" height="20" rx="3" fill="#ff4444" filter="url(#glow)"/>
+  <rect x="185" y="300" width="12" height="10" rx="3" fill="#ff6666"/>
+
+  <!-- Headlight -->
+  <rect x="650" y="298" width="18" height="14" rx="4" fill="url(#headlight)" filter="url(#glow)"/>
+  <ellipse cx="659" cy="305" rx="4" ry="3" fill="rgba(255,255,255,0.8)"/>
+
+  <!-- Front bumper -->
+  <path d="M650 320 Q665 318 672 325 L672 335 Q665 340 650 338 Z" fill="#a01020"/>
+
+  <!-- Rear bumper -->
+  <path d="M180 320 Q175 325 175 332 L180 338 Q195 340 200 335 Z" fill="#a01020"/>
+
+  <!-- Wheels -->
+  <circle cx="280" cy="340" r="30" fill="#1a1a1a" stroke="#333" stroke-width="2"/>
+  <circle cx="280" cy="340" r="20" fill="#2a2a2a"/>
+  <circle cx="280" cy="340" r="12" fill="#444" stroke="#555" stroke-width="1"/>
+  <circle cx="280" cy="340" r="4" fill="#666"/>
+  <!-- Spokes -->
+  <line x1="280" y1="322" x2="280" y2="358" stroke="#555" stroke-width="1.5"/>
+  <line x1="262" y1="340" x2="298" y2="340" stroke="#555" stroke-width="1.5"/>
+  <line x1="267" y1="327" x2="293" y2="353" stroke="#555" stroke-width="1.5"/>
+  <line x1="267" y1="353" x2="293" y2="327" stroke="#555" stroke-width="1.5"/>
+
+  <circle cx="590" cy="340" r="30" fill="#1a1a1a" stroke="#333" stroke-width="2"/>
+  <circle cx="590" cy="340" r="20" fill="#2a2a2a"/>
+  <circle cx="590" cy="340" r="12" fill="#444" stroke="#555" stroke-width="1"/>
+  <circle cx="590" cy="340" r="4" fill="#666"/>
+  <line x1="590" y1="322" x2="590" y2="358" stroke="#555" stroke-width="1.5"/>
+  <line x1="572" y1="340" x2="608" y2="340" stroke="#555" stroke-width="1.5"/>
+  <line x1="577" y1="327" x2="603" y2="353" stroke="#555" stroke-width="1.5"/>
+  <line x1="577" y1="353" x2="603" y2="327" stroke="#555" stroke-width="1.5"/>
+
+  <!-- Shadow under car -->
+  <ellipse cx="430" cy="372" rx="250" ry="8" fill="rgba(0,0,0,0.3)"/>
+
+  <!-- Green accent glow -->
+  <circle cx="650" cy="300" r="80" fill="rgba(46,204,135,0.04)" filter="url(#softGlow)"/>
+</svg>
