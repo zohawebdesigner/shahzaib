@@ -178,7 +178,7 @@
           setButtonLoading(regBtn, true, 'Checking…');
           addToCartAndRedirect(val, regBtn);
         } else if (typeof vehicleAjax !== 'undefined') {
-          window.location.href = vehicleAjax.loginUrl;
+          window.location.href = vehicleAjax.signupUrl;
         }
       };
       regBtn.addEventListener('click', submitReg);

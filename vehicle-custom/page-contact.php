@@ -91,7 +91,6 @@ get_header();
                             <option value="">Select a topic</option>
                             <option>Report enquiry</option>
                             <option>Payment issue</option>
-                            <option>Finance enquiry</option>
                             <option>Partnership</option>
                             <option>Other</option>
                         </select>
@@ -109,7 +108,6 @@ get_header();
     </div>
 </section>
 
-<!-- CTA -->
 <section class="cta-banner">
     <div class="container">
         <div class="cta-inner reveal">

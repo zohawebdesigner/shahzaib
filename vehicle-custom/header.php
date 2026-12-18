@@ -9,7 +9,6 @@
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
 
-<!-- Preloader -->
 <div class="preloader" id="preloader">
     <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo.webp' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="preloader-logo">
     <div class="preloader-bar-wrap">
@@ -17,7 +16,6 @@
     </div>
 </div>
 
-<!-- Site Header -->
 <header class="site-header" id="siteHeader">
     <nav class="nav-inner">
         <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="logo">
@@ -27,7 +25,6 @@
         <div class="nav-links" id="navLinks">
             <a href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo is_front_page() ? ' class="active"' : ''; ?>>Home</a>
             <a href="<?php echo esc_url( home_url( '/#inspection' ) ); ?>">Reports</a>
-            <a href="<?php echo esc_url( home_url( '/financing' ) ); ?>">Financing</a>
             <a href="<?php echo esc_url( home_url( '/about' ) ); ?>">About</a>
             <a href="<?php echo esc_url( home_url( '/contact' ) ); ?>">Contact</a>
             <?php if ( is_user_logged_in() ) : ?>
@@ -36,7 +33,7 @@
             <?php else : ?>
                 <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">Log In</a>
             <?php endif; ?>
-            <a href="<?php echo esc_url( home_url( '/#home' ) ); ?>" class="nav-cta">Check a vehicle</a>
+            <a href="<?php echo esc_url( is_user_logged_in() ? home_url( '/#home' ) : add_query_arg( 'register', '1', vehicle_get_myaccount_url() ) ); ?>" class="nav-cta">Check a vehicle</a>
         </div>
 
         <button class="nav-toggle" id="navToggle" aria-label="Menu">

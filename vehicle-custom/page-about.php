@@ -15,7 +15,6 @@ get_header();
     </div>
 </section>
 
-<!-- Honest stats: no fabricated figures, framed around delivery and service, not automated speed claims -->
 <section class="stats-band">
     <div class="container">
         <div class="stats-row">
@@ -39,7 +38,6 @@ get_header();
     </div>
 </section>
 
-<!-- Story -->
 <section class="info-section">
     <div class="container">
         <div class="info-grid">
@@ -59,7 +57,6 @@ get_header();
     </div>
 </section>
 
-<!-- Values -->
 <section class="about-values">
     <div class="container">
         <div class="reveal" style="text-align:center; max-width:560px; margin:0 auto;">
@@ -113,7 +110,6 @@ get_header();
     </div>
 </section>
 
-<!-- CTA -->
 <section class="cta-banner">
     <div class="container">
         <div class="cta-inner reveal">

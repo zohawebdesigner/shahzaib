@@ -1,6 +1,5 @@
 </main><!-- .site-main -->
 
-<!-- Footer -->
 <footer class="site-footer">
     <div class="container">
         <div class="footer-top">
@@ -16,7 +15,6 @@
                 <h4>Services</h4>
                 <a href="<?php echo esc_url( home_url( '/#home' ) ); ?>">Vehicle check</a>
                 <a href="<?php echo esc_url( home_url( '/#inspection' ) ); ?>">Inspection report</a>
-                <a href="<?php echo esc_url( home_url( '/financing' ) ); ?>">Vehicle financing</a>
                 <a href="<?php echo esc_url( home_url( '/contact' ) ); ?>">Contact</a>
             </div>
 
@@ -49,7 +47,6 @@
     </div>
 </footer>
 
-<!-- Scroll to top -->
 <button class="scroll-top" aria-label="Back to top">
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 14V4M4 8l5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </button>

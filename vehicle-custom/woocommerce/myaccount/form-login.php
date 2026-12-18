@@ -11,7 +11,11 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-$vehicle_registration_enabled = 'yes' === get_option( 'woocommerce_enable_myaccount_registration' );
+/* Signing up is core to this site's purchase flow (check a reg number →
+ * create an account → checkout), so the Create Account tab is always
+ * shown here regardless of the separate WooCommerce admin setting
+ * "Enable customer registration on the My Account page". */
+$vehicle_registration_enabled = true;
 
 do_action( 'woocommerce_before_customer_login_form' );
 ?>

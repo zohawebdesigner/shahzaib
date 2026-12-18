@@ -7,7 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'VEHICLE_THEME_VERSION', '2.0.0' );
+define( 'VEHICLE_THEME_VERSION', '2.1.0' );
 define( 'VEHICLE_THEME_DIR', get_template_directory() );
 define( 'VEHICLE_THEME_URI', get_template_directory_uri() );
 
@@ -80,7 +80,7 @@ function vehicle_enqueue_assets() {
         'addToCartNonce'     => wp_create_nonce( 'vehicle_add_to_cart' ),
         'isLoggedIn'         => is_user_logged_in(),
         'loginUrl'           => vehicle_get_myaccount_url(),
-        'signupUrl'          => vehicle_get_myaccount_url(),
+        'signupUrl'          => add_query_arg( 'register', '1', vehicle_get_myaccount_url() ),
         'myAccountUrl'       => vehicle_get_myaccount_url(),
         'homeUrl'            => home_url( '/' ),
         'checkoutUrl'        => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
@@ -91,12 +91,65 @@ add_action( 'wp_enqueue_scripts', 'vehicle_enqueue_assets' );
 
 /* ── Custom Page Templates ── */
 function vehicle_add_page_templates( $templates ) {
-    $templates['page-about.php']     = 'About Us';
-    $templates['page-contact.php']   = 'Contact';
-    $templates['page-financing.php'] = 'Vehicle Financing';
+    $templates['page-about.php']   = 'About Us';
+    $templates['page-contact.php'] = 'Contact';
     return $templates;
 }
 add_filter( 'theme_page_templates', 'vehicle_add_page_templates' );
+
+
+/* ── Auto-create the About and Contact pages on theme activation ──
+ * Without this, the "About"/"Contact" links in the menu 404 until
+ * someone manually creates a Page with that slug in wp-admin and
+ * assigns the matching template. Creating them here makes the
+ * theme work immediately after activation. */
+function vehicle_create_default_pages() {
+    $pages = array(
+        'about'   => array(
+            'title'    => 'About',
+            'template' => 'page-about.php',
+        ),
+        'contact' => array(
+            'title'    => 'Contact',
+            'template' => 'page-contact.php',
+        ),
+    );
+
+    foreach ( $pages as $slug => $page ) {
+        $existing = get_page_by_path( $slug );
+
+        if ( $existing instanceof WP_Post ) {
+            update_post_meta( $existing->ID, '_wp_page_template', $page['template'] );
+            continue;
+        }
+
+        $page_id = wp_insert_post( array(
+            'post_title'   => $page['title'],
+            'post_name'    => $slug,
+            'post_status'  => 'publish',
+            'post_type'    => 'page',
+            'post_content' => '',
+        ) );
+
+        if ( $page_id && ! is_wp_error( $page_id ) ) {
+            update_post_meta( $page_id, '_wp_page_template', $page['template'] );
+        }
+    }
+}
+add_action( 'after_switch_theme', 'vehicle_create_default_pages' );
+
+/* Also run once on normal init in case the theme was already active
+ * when these pages were added (e.g. updated from an older version
+ * of the theme that didn't create them), without re-running every
+ * request. */
+function vehicle_ensure_default_pages() {
+    if ( get_option( 'vehicle_default_pages_checked' ) ) {
+        return;
+    }
+    vehicle_create_default_pages();
+    update_option( 'vehicle_default_pages_checked', '1' );
+}
+add_action( 'init', 'vehicle_ensure_default_pages' );
 
 
 /* ── Body Classes ── */
@@ -324,6 +377,31 @@ function vehicle_transfer_reg_to_session( $user_login, $user ) {
     }
 }
 add_action( 'wp_login', 'vehicle_transfer_reg_to_session', 10, 2 );
+
+/* WooCommerce logs a newly-registered customer in directly (it does not
+ * always fire the 'wp_login' action), so the cookie → session transfer
+ * is repeated here on successful registration as well. This is what
+ * carries the registration number from the hero input, through sign-up,
+ * to the checkout page. */
+function vehicle_transfer_reg_to_session_on_register( $customer_id ) {
+    if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+        return;
+    }
+
+    $session_reg = WC()->session->get( 'vehicle_reg_number', '' );
+    if ( ! empty( $session_reg ) ) {
+        return;
+    }
+
+    if ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+        $validated  = vehicle_validate_reg_number( $cookie_reg );
+        if ( $validated ) {
+            WC()->session->set( 'vehicle_reg_number', $validated );
+        }
+    }
+}
+add_action( 'woocommerce_created_customer', 'vehicle_transfer_reg_to_session_on_register', 10, 1 );
 
 
 /* ── Add Report to Cart via AJAX ── */

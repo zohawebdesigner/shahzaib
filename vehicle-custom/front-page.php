@@ -1,6 +1,5 @@
 <?php get_header(); ?>
 
-<!-- HERO -->
 <section class="hero" id="home">
     <div class="container">
         <div class="hero-grid">
@@ -82,7 +81,6 @@
     </div>
 </section>
 
-<!-- COVERAGE -->
 <section class="coverage" id="inspection">
     <div class="container">
         <div class="coverage-header reveal">
@@ -143,7 +141,6 @@
     </div>
 </section>
 
-<!-- INSIDE THE COMPLETE CHECK -->
 <section class="document">
     <div class="container">
         <div class="document-grid">
@@ -211,7 +208,6 @@
     </div>
 </section>
 
-<!-- HOW IT WORKS -->
 <section class="how-it-works">
     <div class="container">
         <div class="how-header reveal">
@@ -246,7 +242,6 @@
     </div>
 </section>
 
-<!-- WHY CHOOSE -->
 <section class="why-choose">
     <div class="container">
         <div class="why-choose-grid">
@@ -302,7 +297,6 @@
     </div>
 </section>
 
-<!-- CAR BRANDS -->
 <section class="brands">
     <div class="container">
         <div class="brands-header">
@@ -344,7 +338,6 @@
     </div>
 </section>
 
-<!-- PRICING -->
 <section class="pricing">
     <div class="container">
         <div class="pricing-grid">
@@ -383,7 +376,6 @@
     </div>
 </section>
 
-<!-- HOW TO USE -->
 <section class="use-section">
     <div class="container">
         <div class="use-grid">
@@ -423,7 +415,6 @@
     </div>
 </section>
 
-<!-- FAQ -->
 <section class="faq">
     <div class="container">
         <div class="faq-grid">
@@ -500,7 +491,6 @@
     </div>
 </section>
 
-<!-- CTA -->
 <section class="cta-banner">
     <div class="container">
         <div class="cta-inner reveal">
