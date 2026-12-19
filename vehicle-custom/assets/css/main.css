@@ -226,15 +226,16 @@ ul { list-style: none; }
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 36px;
+  gap: 28px;
 }
 
 .nav-links a {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
   color: var(--text-secondary);
   transition: color var(--transition);
   position: relative;
+  white-space: nowrap;
 }
 
 .nav-links a::after {
@@ -278,11 +279,31 @@ ul { list-style: none; }
 .nav-cta {
   background: var(--accent) !important;
   color: var(--navy) !important;
-  padding: 10px 22px;
+  padding: 9px 18px;
   border-radius: var(--radius-sm);
   font-weight: 600 !important;
-  font-size: 0.875rem !important;
+  font-size: 0.85rem !important;
+  white-space: nowrap;
   transition: background var(--transition), transform var(--transition) !important;
+}
+
+/* Tablet / small-desktop: tighten the nav so a logged-in menu
+ * (Home, Reports, About, Contact, My Account, Log Out, CTA) never
+ * crowds the logo. */
+@media (max-width: 1240px) and (min-width: 901px) {
+  .logo-img {
+    height: 32px;
+  }
+  .nav-links {
+    gap: 18px;
+  }
+  .nav-links a {
+    font-size: 0.82rem;
+  }
+  .nav-cta {
+    padding: 8px 14px;
+    font-size: 0.8rem !important;
+  }
 }
 
 .nav-cta::after { display: none !important; }
@@ -2628,31 +2649,16 @@ body.woocommerce-order-received .site-main {
   .hero-sample-tag { display: none; }
 }
 
-/* ─── UK registration plate (checkout / thank-you) ─── */
-.vehicle-checkout-reg,
+/* ─── UK registration plate (thank-you page) ─── */
 .vehicle-thankyou-reg {
   margin: 24px 0;
   padding: 24px;
   background: var(--gray-50);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-}
-
-.vehicle-thankyou-reg {
   text-align: center;
 }
 
-.vehicle-checkout-reg h3 {
-  font-family: 'Inter', sans-serif;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--navy);
-  margin-bottom: 12px;
-}
-
-.vehicle-checkout-reg__plate,
 .vehicle-thankyou-reg__plate {
   display: inline-flex;
   align-items: stretch;
@@ -2663,7 +2669,6 @@ body.woocommerce-order-received .site-main {
   margin-bottom: 8px;
 }
 
-.vehicle-checkout-reg__badge,
 .vehicle-thankyou-reg__badge {
   background: #003399;
   color: #fff;
@@ -2675,7 +2680,6 @@ body.woocommerce-order-received .site-main {
   letter-spacing: 0.05em;
 }
 
-.vehicle-checkout-reg__number,
 .vehicle-thankyou-reg__number {
   font-family: 'Inter', sans-serif;
   font-weight: 700;
@@ -2685,7 +2689,6 @@ body.woocommerce-order-received .site-main {
   color: var(--navy);
 }
 
-.vehicle-checkout-reg__note,
 .vehicle-thankyou-reg__note {
   font-size: 0.82rem;
   color: var(--text-muted);
@@ -2696,6 +2699,39 @@ body.woocommerce-order-received .site-main {
   font-size: 0.8rem;
   color: var(--text-muted);
   margin-bottom: 8px;
+}
+
+/* ─── Vehicle Registration — required checkout field ───
+ * Styled like a UK number plate input so it stands out among the
+ * ordinary billing fields on checkout. */
+.vehicle-checkout-reg-field {
+  margin-top: 8px;
+  margin-bottom: 20px;
+}
+
+.vehicle-checkout-reg-field label {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--navy);
+}
+
+.vehicle-checkout-reg-field input {
+  background: #ffd204 !important;
+  border: 2px solid var(--navy) !important;
+  border-radius: var(--radius-sm) !important;
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  color: var(--navy) !important;
+  text-transform: uppercase;
+  padding: 10px 14px !important;
+}
+
+.vehicle-checkout-reg-field input::placeholder {
+  color: rgba(11,26,43,0.45);
+  letter-spacing: 0.08em;
 }
 
 /* ═══════════════════════════════════════════

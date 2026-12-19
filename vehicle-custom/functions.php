@@ -176,15 +176,24 @@ function vehicle_create_default_pages() {
 }
 add_action( 'after_switch_theme', 'vehicle_create_default_pages' );
 
+/* Give the chat widget a working API URL immediately. add_option()
+ * only writes the value if the option doesn't already exist, so this
+ * never overwrites a URL the site owner later changes in Settings. */
+function vehicle_create_default_chat_widget_option() {
+    add_option( 'vehicle_chat_widget_api_url', 'https://chatgot-tit2.onrender.com/api/chat' );
+}
+add_action( 'after_switch_theme', 'vehicle_create_default_chat_widget_option' );
+
 /* Also run once on normal init in case the theme was already active
- * when these pages were added (e.g. updated from an older version
- * of the theme that didn't create them), without re-running every
+ * when these defaults were added (e.g. updated from an older version
+ * of the theme that didn't set them), without re-running every
  * request. */
 function vehicle_ensure_default_pages() {
     if ( get_option( 'vehicle_default_pages_checked' ) ) {
         return;
     }
     vehicle_create_default_pages();
+    vehicle_create_default_chat_widget_option();
     update_option( 'vehicle_default_pages_checked', '1' );
 }
 add_action( 'init', 'vehicle_ensure_default_pages' );
@@ -262,11 +271,7 @@ function vehicle_handle_contact() {
         wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
     }
 
-    $to      = get_option( 'admin_email' );
-    $headers = array(
-        'Content-Type: text/html; charset=UTF-8',
-        'Reply-To: ' . $name . ' <' . $email . '>',
-    );
+    $to = vehicle_get_notification_email();
 
     $body  = '<h2>New Contact Enquiry</h2>';
     $body .= '<p><strong>Name:</strong> ' . esc_html( $name ) . '</p>';
@@ -275,7 +280,15 @@ function vehicle_handle_contact() {
     $body .= '<p><strong>Message:</strong></p>';
     $body .= '<p>' . nl2br( esc_html( $message ) ) . '</p>';
 
-    $sent = wp_mail( $to, 'Contact: ' . $subject, $body, $headers );
+    $sent = vehicle_send_via_resend( $to, 'Contact: ' . $subject, $body, '', $email );
+
+    if ( ! $sent ) {
+        $headers = array(
+            'Content-Type: text/html; charset=UTF-8',
+            'Reply-To: ' . $name . ' <' . $email . '>',
+        );
+        $sent = wp_mail( $to, 'Contact: ' . $subject, $body, $headers );
+    }
 
     if ( ! $sent ) {
         wp_send_json_error( array( 'message' => 'There was a problem sending your message. Please try again or email us directly.' ) );
@@ -334,6 +347,45 @@ function vehicle_register_settings() {
         'general',
         'default'
     );
+
+    register_setting( 'general', 'vehicle_resend_api_key', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    add_settings_field(
+        'vehicle_resend_api_key',
+        'Resend API Key',
+        'vehicle_render_resend_key_setting',
+        'general',
+        'default'
+    );
+
+    register_setting( 'general', 'vehicle_resend_from_email', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    add_settings_field(
+        'vehicle_resend_from_email',
+        'Resend "From" Address',
+        'vehicle_render_resend_from_setting',
+        'general',
+        'default'
+    );
+
+    register_setting( 'general', 'vehicle_resend_to_email', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    add_settings_field(
+        'vehicle_resend_to_email',
+        'Notifications Go To',
+        'vehicle_render_resend_to_setting',
+        'general',
+        'default'
+    );
 }
 add_action( 'admin_init', 'vehicle_register_settings' );
 
@@ -382,6 +434,84 @@ function vehicle_render_chat_widget_setting() {
         esc_attr( $url )
     );
     echo '<p class="description">The chat assistant\'s API endpoint. Leave blank to hide the chat widget entirely.</p>';
+}
+
+function vehicle_render_resend_key_setting() {
+    $key = get_option( 'vehicle_resend_api_key', '' );
+    printf(
+        '<input type="password" name="vehicle_resend_api_key" value="%s" class="regular-text" autocomplete="off" placeholder="re_xxxxxxxxxxxxxxxxxxxxxxxx" />',
+        esc_attr( $key )
+    );
+    echo '<p class="description">From resend.com &gt; API Keys. The contact form and pre-checkout notification email both use this. Leave blank to fall back to the server\'s normal email sending (wp_mail).</p>';
+}
+
+function vehicle_render_resend_from_setting() {
+    $from = get_option( 'vehicle_resend_from_email', '' );
+    printf(
+        '<input type="text" name="vehicle_resend_from_email" value="%s" class="regular-text" placeholder="MotorValidate &lt;no-reply@motorvalidate.co.uk&gt;" />',
+        esc_attr( $from )
+    );
+    echo '<p class="description">Must be on a domain verified in your Resend account, or sending will fail. Leave blank to use the site name and admin email.</p>';
+}
+
+function vehicle_render_resend_to_setting() {
+    $to = get_option( 'vehicle_resend_to_email', '' );
+    printf(
+        '<input type="text" name="vehicle_resend_to_email" value="%s" class="regular-text" placeholder="info@motorvalidate.co.uk" />',
+        esc_attr( $to )
+    );
+    echo '<p class="description">Where contact enquiries and pre-checkout notifications are delivered. Leave blank to use the site\'s admin email.</p>';
+}
+
+/* ── Send an email through the Resend API (https://resend.com).
+ * Returns true on success, false on any failure (caller should fall
+ * back to wp_mail()). Does nothing — safely — if no API key is
+ * configured in Settings > General. ── */
+function vehicle_send_via_resend( $to, $subject, $html, $text = '', $reply_to = '' ) {
+    $api_key = trim( (string) get_option( 'vehicle_resend_api_key', '' ) );
+    if ( empty( $api_key ) || empty( $to ) ) {
+        return false;
+    }
+
+    $from = trim( (string) get_option( 'vehicle_resend_from_email', '' ) );
+    if ( empty( $from ) ) {
+        $from = get_bloginfo( 'name' ) . ' <' . get_option( 'admin_email' ) . '>';
+    }
+
+    $payload = array(
+        'from'    => $from,
+        'to'      => array( $to ),
+        'subject' => $subject,
+        'html'    => $html,
+    );
+    if ( ! empty( $text ) ) {
+        $payload['text'] = $text;
+    }
+    if ( ! empty( $reply_to ) && is_email( $reply_to ) ) {
+        $payload['reply_to'] = $reply_to;
+    }
+
+    $response = wp_remote_post( 'https://api.resend.com/emails', array(
+        'headers' => array(
+            'Authorization' => 'Bearer ' . $api_key,
+            'Content-Type'  => 'application/json',
+        ),
+        'body'    => wp_json_encode( $payload ),
+        'timeout' => 20,
+    ) );
+
+    if ( is_wp_error( $response ) ) {
+        return false;
+    }
+
+    $code = wp_remote_retrieve_response_code( $response );
+    return $code >= 200 && $code < 300;
+}
+
+/* Where contact/pre-checkout notification emails are delivered. */
+function vehicle_get_notification_email() {
+    $to = trim( (string) get_option( 'vehicle_resend_to_email', '' ) );
+    return $to ? $to : get_option( 'admin_email' );
 }
 
 
@@ -517,47 +647,106 @@ add_action( 'wp_ajax_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
 add_action( 'wp_ajax_nopriv_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
 
 
-/* ── Display Reg Number on Checkout Page ── */
-function vehicle_checkout_reg_display() {
-    $reg = '';
-
-    if ( function_exists( 'WC' ) && WC()->session ) {
-        $reg = WC()->session->get( 'vehicle_reg_number', '' );
+/* ── Required Checkout Fields ──
+ * Full name and email are already required by WooCommerce by default.
+ * This adds: phone required, and a required "Vehicle Registration"
+ * field (pre-filled from the hero lookup, but still editable and
+ * still validated/required at checkout — the form must be filled in
+ * correctly before an order can be placed). */
+function vehicle_checkout_fields( $fields ) {
+    if ( isset( $fields['billing']['billing_phone'] ) ) {
+        $fields['billing']['billing_phone']['required'] = true;
     }
 
-    if ( empty( $reg ) ) {
+    $default_reg = '';
+    if ( function_exists( 'WC' ) && WC()->session ) {
+        $default_reg = WC()->session->get( 'vehicle_reg_number', '' );
+    }
+
+    $fields['billing']['billing_vehicle_reg'] = array(
+        'type'        => 'text',
+        'label'       => 'Vehicle Registration',
+        'placeholder' => 'AB12 CDE',
+        'required'    => true,
+        'class'       => array( 'form-row-wide', 'vehicle-checkout-reg-field' ),
+        'priority'    => 35,
+        'default'     => $default_reg,
+    );
+
+    return $fields;
+}
+add_filter( 'woocommerce_checkout_fields', 'vehicle_checkout_fields' );
+
+/* Validate the registration field server-side before the order can
+ * be placed — a malformed value blocks checkout just like a missing
+ * required field would. */
+function vehicle_validate_checkout_reg_field( $data, $errors ) {
+    $raw = isset( $_POST['billing_vehicle_reg'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_vehicle_reg'] ) ) : '';
+
+    if ( empty( $raw ) ) {
+        $errors->add( 'validation', 'Please enter the vehicle registration number.' );
         return;
     }
-    ?>
-    <div class="vehicle-checkout-reg">
-        <h3>Vehicle Registration</h3>
-        <div class="vehicle-checkout-reg__plate">
-            <span class="vehicle-checkout-reg__badge">GB</span>
-            <span class="vehicle-checkout-reg__number"><?php echo esc_html( $reg ); ?></span>
-        </div>
-        <p class="vehicle-checkout-reg__note">This registration number will be attached to your order.</p>
-    </div>
-    <?php
+
+    if ( ! vehicle_validate_reg_number( $raw ) ) {
+        $errors->add( 'validation', 'Please enter a valid UK registration number.' );
+    }
 }
-add_action( 'woocommerce_before_order_notes', 'vehicle_checkout_reg_display' );
+add_action( 'woocommerce_after_checkout_validation', 'vehicle_validate_checkout_reg_field', 10, 2 );
 
 
-/* ── Save Reg Number as Order Meta (WC session is authoritative) ── */
+/* ── Save Reg Number as Order Meta ──
+ * The checkout field the customer just filled in/confirmed is
+ * authoritative; the WC session value (set at the hero lookup) is
+ * only a fallback in the unlikely case the field is somehow absent. */
 function vehicle_save_order_reg_meta( $order, $data ) {
-    $reg = '';
+    $reg = isset( $_POST['billing_vehicle_reg'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_vehicle_reg'] ) ) : '';
 
-    if ( function_exists( 'WC' ) && WC()->session ) {
+    if ( empty( $reg ) && function_exists( 'WC' ) && WC()->session ) {
         $reg = WC()->session->get( 'vehicle_reg_number', '' );
     }
 
-    if ( ! empty( $reg ) ) {
-        $validated = vehicle_validate_reg_number( $reg );
-        if ( $validated ) {
-            $order->update_meta_data( '_vehicle_reg_number', $validated );
-        }
+    $validated = vehicle_validate_reg_number( $reg );
+    if ( $validated ) {
+        $order->update_meta_data( '_vehicle_reg_number', $validated );
     }
 }
 add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 10, 2 );
+
+
+/* ── Notify the business by email (via Resend) the moment a checkout
+ * is submitted — this is the "must-fill form" notification, sent
+ * regardless of payment outcome, since it's about the enquiry/order
+ * itself rather than confirmed payment. ── */
+function vehicle_notify_new_checkout( $order_id ) {
+    $order = wc_get_order( $order_id );
+    if ( ! $order ) {
+        return;
+    }
+
+    $to  = vehicle_get_notification_email();
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+
+    $rows = array(
+        array( 'Name', $order->get_formatted_billing_full_name() ),
+        array( 'Email', $order->get_billing_email() ),
+        array( 'Phone', $order->get_billing_phone() ?: '—' ),
+        array( 'Vehicle Registration', $reg ?: '—' ),
+        array( 'Order', '#' . $order->get_order_number() ),
+    );
+
+    $html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;">';
+    $html .= '<h2 style="margin:0 0 4px;">New checkout submitted</h2>';
+    $html .= '<p style="margin:0 0 18px;color:#666;">Via the checkout form on ' . esc_html( get_bloginfo( 'name' ) ) . '</p>';
+    $html .= '<table style="border-collapse:collapse;font-size:14px;width:100%;">';
+    foreach ( $rows as $r ) {
+        $html .= '<tr><td style="padding:8px 14px;border:1px solid #eee;background:#f8f6f1;font-weight:600;white-space:nowrap;">' . esc_html( $r[0] ) . '</td><td style="padding:8px 14px;border:1px solid #eee;">' . esc_html( $r[1] ) . '</td></tr>';
+    }
+    $html .= '</table></div>';
+
+    vehicle_send_via_resend( $to, 'New checkout: ' . $order->get_formatted_billing_full_name() . ' (' . ( $reg ?: 'no reg' ) . ')', $html, '', $order->get_billing_email() );
+}
+add_action( 'woocommerce_checkout_order_processed', 'vehicle_notify_new_checkout', 20, 1 );
 
 
 /* ── Clear Stored Reg After Successful Order ── */
