@@ -78,10 +78,6 @@ function vehicle_enqueue_assets() {
         'ajaxUrl'            => admin_url( 'admin-ajax.php' ),
         'contactNonce'       => wp_create_nonce( 'vehicle_contact' ),
         'addToCartNonce'     => wp_create_nonce( 'vehicle_add_to_cart' ),
-        'isLoggedIn'         => is_user_logged_in(),
-        'loginUrl'           => vehicle_get_myaccount_url(),
-        'signupUrl'          => add_query_arg( 'register', '1', vehicle_get_myaccount_url() ),
-        'myAccountUrl'       => vehicle_get_myaccount_url(),
         'homeUrl'            => home_url( '/' ),
         'checkoutUrl'        => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
     ) );
@@ -217,17 +213,6 @@ function vehicle_body_classes( $classes ) {
 }
 add_filter( 'body_class', 'vehicle_body_classes' );
 
-
-/* ── WooCommerce My Account URL Helper ── */
-function vehicle_get_myaccount_url() {
-    if ( function_exists( 'wc_get_page_id' ) ) {
-        $page_id = wc_get_page_id( 'myaccount' );
-        if ( $page_id > 0 ) {
-            return get_permalink( $page_id );
-        }
-    }
-    return wp_login_url();
-}
 
 
 /* ── "Your Details" page URL — the mandatory stop between sign-up/login
@@ -905,7 +890,11 @@ add_filter( 'option_woocommerce_enable_checkout_login_reminder', '__return_no' )
 add_filter( 'option_woocommerce_enable_signup_and_login_from_checkout', '__return_no' );
 
 
-/* ── Redirect wp-login.php to WooCommerce My Account ── */
+/* ── There is no account area or login on this site at all ──
+ * The journey is guest-only: input -> details form -> checkout. Anyone
+ * who lands on wp-login.php or the WooCommerce My Account page
+ * (neither of which is linked from anywhere) is sent back to the
+ * homepage instead, except for an actual logout action. */
 function vehicle_redirect_login_page() {
     $page = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '';
 
@@ -913,22 +902,19 @@ function vehicle_redirect_login_page() {
         return;
     }
 
-    if ( is_user_logged_in() && strpos( $page, 'action=logout' ) === false ) {
+    if ( strpos( $page, 'action=logout' ) !== false ) {
+        return;
+    }
+
+    wp_safe_redirect( home_url( '/' ) );
+    exit;
+}
+add_action( 'init', 'vehicle_redirect_login_page' );
+
+function vehicle_redirect_my_account_page() {
+    if ( function_exists( 'is_account_page' ) && is_account_page() ) {
         wp_safe_redirect( home_url( '/' ) );
         exit;
     }
-
-    $myaccount_url = vehicle_get_myaccount_url();
-    $action        = isset( $_GET['action'] ) ? $_GET['action'] : '';
-
-    if ( empty( $action ) && $_SERVER['REQUEST_METHOD'] === 'GET' ) {
-        wp_safe_redirect( $myaccount_url );
-        exit;
-    }
-
-    if ( $action === 'register' ) {
-        wp_safe_redirect( $myaccount_url );
-        exit;
-    }
 }
-add_action( 'init', 'vehicle_redirect_login_page' );
+add_action( 'template_redirect', 'vehicle_redirect_my_account_page' );
