@@ -85,8 +85,46 @@ function vehicle_enqueue_assets() {
         'homeUrl'            => home_url( '/' ),
         'checkoutUrl'        => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
     ) );
+
+    vehicle_enqueue_chat_widget();
 }
 add_action( 'wp_enqueue_scripts', 'vehicle_enqueue_assets' );
+
+
+/* ── Chat Widget (separate Node.js assistant, see
+ * General Settings > Chat Widget API URL) ──
+ * The widget is a small bubble fixed to the bottom-right corner,
+ * closed by default. It talks to a separately-hosted Node service —
+ * nothing it calls runs inside WordPress. Leaving the API URL setting
+ * blank hides the widget entirely rather than showing a broken one. */
+function vehicle_enqueue_chat_widget() {
+    $api_url = trim( (string) get_option( 'vehicle_chat_widget_api_url', '' ) );
+
+    if ( empty( $api_url ) ) {
+        return;
+    }
+
+    wp_enqueue_style(
+        'vehicle-chat-widget',
+        VEHICLE_THEME_URI . '/assets/css/chat-widget.css',
+        array(),
+        VEHICLE_THEME_VERSION
+    );
+
+    wp_enqueue_script(
+        'vehicle-chat-widget',
+        VEHICLE_THEME_URI . '/assets/js/chat-widget.js',
+        array(),
+        VEHICLE_THEME_VERSION,
+        true
+    );
+
+    wp_add_inline_script(
+        'vehicle-chat-widget',
+        'window.MOTORVALIDATE_CHAT_API = ' . wp_json_encode( esc_url_raw( $api_url ) ) . ';',
+        'before'
+    );
+}
 
 
 /* ── Custom Page Templates ── */
@@ -282,6 +320,20 @@ function vehicle_register_settings() {
         'general',
         'default'
     );
+
+    register_setting( 'general', 'vehicle_chat_widget_api_url', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'esc_url_raw',
+        'default'           => 'https://chatgot-tit2.onrender.com/api/chat',
+    ) );
+
+    add_settings_field(
+        'vehicle_chat_widget_api_url',
+        'Chat Widget API URL',
+        'vehicle_render_chat_widget_setting',
+        'general',
+        'default'
+    );
 }
 add_action( 'admin_init', 'vehicle_register_settings' );
 
@@ -321,6 +373,15 @@ function vehicle_render_contact_form_setting() {
         esc_attr( $shortcode )
     );
     echo '<p class="description">Paste the WPForms or Contact Form 7 shortcode here. Leave blank to use the built-in contact form.</p>';
+}
+
+function vehicle_render_chat_widget_setting() {
+    $url = get_option( 'vehicle_chat_widget_api_url', 'https://chatgot-tit2.onrender.com/api/chat' );
+    printf(
+        '<input type="url" name="vehicle_chat_widget_api_url" value="%s" class="regular-text" placeholder="https://your-chatbot.onrender.com/api/chat" />',
+        esc_attr( $url )
+    );
+    echo '<p class="description">The chat assistant\'s API endpoint. Leave blank to hide the chat widget entirely.</p>';
 }
 
 
