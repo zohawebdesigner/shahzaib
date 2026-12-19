@@ -565,52 +565,6 @@ function vehicle_validate_reg_number( $reg ) {
 }
 
 
-/* ── Transfer Cookie Reg to WC Session After Login ── */
-function vehicle_transfer_reg_to_session( $user_login, $user ) {
-    if ( ! function_exists( 'WC' ) || ! WC()->session ) {
-        return;
-    }
-
-    $session_reg = WC()->session->get( 'vehicle_reg_number', '' );
-    if ( ! empty( $session_reg ) ) {
-        return;
-    }
-
-    if ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
-        $validated  = vehicle_validate_reg_number( $cookie_reg );
-        if ( $validated ) {
-            WC()->session->set( 'vehicle_reg_number', $validated );
-        }
-    }
-}
-add_action( 'wp_login', 'vehicle_transfer_reg_to_session', 10, 2 );
-
-/* WooCommerce logs a newly-registered customer in directly (it does not
- * always fire the 'wp_login' action), so the cookie → session transfer
- * is repeated here on successful registration as well. This is what
- * carries the registration number from the hero input, through sign-up,
- * to the checkout page. */
-function vehicle_transfer_reg_to_session_on_register( $customer_id ) {
-    if ( ! function_exists( 'WC' ) || ! WC()->session ) {
-        return;
-    }
-
-    $session_reg = WC()->session->get( 'vehicle_reg_number', '' );
-    if ( ! empty( $session_reg ) ) {
-        return;
-    }
-
-    if ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
-        $validated  = vehicle_validate_reg_number( $cookie_reg );
-        if ( $validated ) {
-            WC()->session->set( 'vehicle_reg_number', $validated );
-        }
-    }
-}
-add_action( 'woocommerce_created_customer', 'vehicle_transfer_reg_to_session_on_register', 10, 1 );
-
 
 /* ── Add the report product to the cart for a given, already-validated
  * registration number. Shared by the AJAX "check vehicle" handler and
@@ -941,43 +895,14 @@ function vehicle_email_reg_number( $order, $sent_to_admin, $plain_text ) {
 add_action( 'woocommerce_email_after_order_table', 'vehicle_email_reg_number', 10, 3 );
 
 
-/* ── WooCommerce My Account: redirect after login/signup straight to checkout ──
- * This is the "input a reg number → sign up → checkout" journey. The WC
- * session is the authoritative place the reg number lives once it's
- * there, but on the very request that creates the session (immediately
- * after signup) a browser may not have round-tripped the session cookie
- * yet, so the plain cookie set at the hero input is trusted here too —
- * it was set moments earlier in the same browser and is the signal that
- * a report purchase is in progress. Either source sends the customer to
- * checkout instead of back to My Account. */
-function vehicle_wc_login_redirect( $redirect, $user = null ) {
-    if ( ! function_exists( 'WC' ) ) {
-        return $redirect;
-    }
-
-    $reg_number = '';
-
-    if ( WC()->session && WC()->session->get( 'vehicle_reg_number' ) ) {
-        $reg_number = WC()->session->get( 'vehicle_reg_number' );
-    } elseif ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        $reg_number = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
-    }
-
-    $reg_number = vehicle_validate_reg_number( $reg_number );
-
-    if ( $reg_number && is_user_logged_in() && vehicle_add_report_product_to_cart( $reg_number ) ) {
-        return vehicle_get_details_url();
-    }
-
-    return $redirect;
-}
-add_filter( 'woocommerce_login_redirect', 'vehicle_wc_login_redirect', 10, 2 );
-add_filter( 'woocommerce_registration_redirect', 'vehicle_wc_login_redirect', 10, 2 );
-
-/* Make sure a new customer is logged straight in after signing up
- * (rather than being sent back to the login form), since the checkout
- * redirect above only helps a customer who is actually authenticated. */
-add_filter( 'woocommerce_registration_auth_new_customers', '__return_true' );
+/* ── Guest checkout only ──
+ * The journey is input → details form → checkout, with no account
+ * creation or login step at all. Force WooCommerce's guest-checkout
+ * settings so the checkout page never asks anyone to sign in or
+ * register, regardless of what's saved in wp-admin. */
+add_filter( 'option_woocommerce_enable_guest_checkout', '__return_yes' );
+add_filter( 'option_woocommerce_enable_checkout_login_reminder', '__return_no' );
+add_filter( 'option_woocommerce_enable_signup_and_login_from_checkout', '__return_no' );
 
 
 /* ── Redirect wp-login.php to WooCommerce My Account ── */

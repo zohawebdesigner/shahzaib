@@ -174,12 +174,8 @@
         regInput.style.borderColor = '';
         setCookie('vehicle_reg_number', val, 1);
 
-        if (typeof vehicleAjax !== 'undefined' && vehicleAjax.isLoggedIn) {
-          setButtonLoading(regBtn, true, 'Checking…');
-          addToCartAndRedirect(val, regBtn);
-        } else if (typeof vehicleAjax !== 'undefined') {
-          window.location.href = vehicleAjax.signupUrl;
-        }
+        setButtonLoading(regBtn, true, 'Checking…');
+        addToCartAndRedirect(val, regBtn);
       };
       regBtn.addEventListener('click', submitReg);
       regInput.addEventListener('keydown', function (e) {
@@ -190,10 +186,10 @@
       });
     }
 
-    /* ═══ CHECKOUT: auto-uppercase the Vehicle Registration field ═══ */
-    var checkoutRegInput = document.getElementById('billing_vehicle_reg');
-    if (checkoutRegInput) {
-      checkoutRegInput.addEventListener('input', function () {
+    /* ═══ DETAILS PAGE: auto-uppercase the Vehicle Registration field ═══ */
+    var detailsRegInput = document.querySelector('#vehicle-details-form input[name="vehicle_reg_number"]');
+    if (detailsRegInput) {
+      detailsRegInput.addEventListener('input', function () {
         this.value = this.value.toUpperCase().replace(/[^A-Z0-9 ]/g, '');
       });
     }

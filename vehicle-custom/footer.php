@@ -21,11 +21,6 @@
             <div class="footer-col">
                 <h4>Support</h4>
                 <a href="mailto:info@motorvalidate.co.uk">General enquiries</a>
-                <?php if ( is_user_logged_in() ) : ?>
-                    <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">My Account</a>
-                <?php else : ?>
-                    <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">Log In / Register</a>
-                <?php endif; ?>
                 <a href="<?php echo esc_url( home_url( '/contact' ) ); ?>">Live chat</a>
             </div>
 

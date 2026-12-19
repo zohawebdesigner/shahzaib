@@ -27,13 +27,7 @@
             <a href="<?php echo esc_url( home_url( '/#inspection' ) ); ?>">Reports</a>
             <a href="<?php echo esc_url( home_url( '/about' ) ); ?>">About</a>
             <a href="<?php echo esc_url( home_url( '/contact' ) ); ?>">Contact</a>
-            <?php if ( is_user_logged_in() ) : ?>
-                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">My Account</a>
-                <a href="<?php echo esc_url( wp_logout_url( home_url() ) ); ?>">Log Out</a>
-            <?php else : ?>
-                <a href="<?php echo esc_url( vehicle_get_myaccount_url() ); ?>">Log In</a>
-            <?php endif; ?>
-            <a href="<?php echo esc_url( is_user_logged_in() ? home_url( '/#home' ) : add_query_arg( 'register', '1', vehicle_get_myaccount_url() ) ); ?>" class="nav-cta">Check a vehicle</a>
+            <a href="<?php echo esc_url( home_url( '/#home' ) ); ?>" class="nav-cta">Check a vehicle</a>
         </div>
 
         <button class="nav-toggle" id="navToggle" aria-label="Menu">
