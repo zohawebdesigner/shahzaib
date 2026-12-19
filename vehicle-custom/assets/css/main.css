@@ -155,10 +155,11 @@ ul { list-style: none; }
 }
 
 .logo-img {
-  height: 40px;
+  display: block;
+  height: 44px;
   width: auto;
+  max-width: 220px;
   object-fit: contain;
-  border-radius: 8px;
 }
 
 .preloader .preloader-logo {
@@ -291,9 +292,6 @@ ul { list-style: none; }
  * (Home, Reports, About, Contact, My Account, Log Out, CTA) never
  * crowds the logo. */
 @media (max-width: 1240px) and (min-width: 901px) {
-  .logo-img {
-    height: 32px;
-  }
   .nav-links {
     gap: 18px;
   }
@@ -2777,7 +2775,6 @@ body.woocommerce-order-received .site-main {
 }
 
 .auth-brand-panel .logo-img {
-  height: 36px;
   position: relative;
   z-index: 2;
 }
