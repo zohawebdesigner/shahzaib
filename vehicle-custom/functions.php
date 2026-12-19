@@ -690,8 +690,41 @@ function vehicle_handle_details_form_submit() {
         WC()->customer->save();
     }
 
+    vehicle_notify_details_submitted( $full_name, $email, $phone, $reg );
+
     wp_safe_redirect( wc_get_checkout_url() );
     exit;
+}
+
+/* ── Notify the business (via Resend) the moment the pre-checkout
+ * details form is submitted — this fires before the order even
+ * exists, so it's the business's first sight of the enquiry. ── */
+function vehicle_notify_details_submitted( $full_name, $email, $phone, $reg ) {
+    $to = vehicle_get_notification_email();
+
+    $rows = array(
+        array( 'Name', $full_name ),
+        array( 'Email', $email ),
+        array( 'Phone', $phone ),
+        array( 'Vehicle Registration', $reg ),
+    );
+
+    $html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;">';
+    $html .= '<h2 style="margin:0 0 4px;">New pre-checkout details submitted</h2>';
+    $html .= '<p style="color:#555;margin:0 0 20px;">A customer has filled in the details form and is heading to checkout.</p>';
+    $html .= '<table style="width:100%;border-collapse:collapse;">';
+    foreach ( $rows as $row ) {
+        $html .= '<tr><td style="padding:8px 12px;border:1px solid #e2e8f0;font-weight:600;background:#f9fafb;">' . esc_html( $row[0] ) . '</td>';
+        $html .= '<td style="padding:8px 12px;border:1px solid #e2e8f0;">' . esc_html( $row[1] ) . '</td></tr>';
+    }
+    $html .= '</table></div>';
+
+    $text = "New pre-checkout details submitted\n\n";
+    foreach ( $rows as $row ) {
+        $text .= $row[0] . ': ' . $row[1] . "\n";
+    }
+
+    vehicle_send_via_resend( $to, 'New details submitted: ' . $full_name . ' (' . $reg . ')', $html, $text, $email );
 }
 add_action( 'template_redirect', 'vehicle_handle_details_form_submit' );
 
