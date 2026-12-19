@@ -30,7 +30,7 @@ do_action( 'woocommerce_before_customer_login_form' );
                     <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo.webp' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img">
                 </a>
                 <div class="auth-brand-copy">
-                    <h2>One registration. One readable report.</h2>
+                    <h2>Welcome back</h2>
                     <p>Sign in to pick up where you left off, or create a free account to order your first vehicle history check.</p>
                 </div>
                 <div class="auth-brand-points">
@@ -44,7 +44,7 @@ do_action( 'woocommerce_before_customer_login_form' );
                     </div>
                     <div class="auth-brand-point">
                         <svg viewBox="0 0 18 18" fill="none"><path d="M3 9l4.5 4.5L15 4.5"/></svg>
-                        No subscription, ever
+                        45 min delivery time
                     </div>
                 </div>
             </div>
