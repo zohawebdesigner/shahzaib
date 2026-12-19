@@ -129,8 +129,9 @@ function vehicle_enqueue_chat_widget() {
 
 /* ── Custom Page Templates ── */
 function vehicle_add_page_templates( $templates ) {
-    $templates['page-about.php']   = 'About Us';
-    $templates['page-contact.php'] = 'Contact';
+    $templates['page-about.php']           = 'About Us';
+    $templates['page-contact.php']         = 'Contact';
+    $templates['page-vehicle-details.php'] = 'Vehicle Details';
     return $templates;
 }
 add_filter( 'theme_page_templates', 'vehicle_add_page_templates' );
@@ -150,6 +151,10 @@ function vehicle_create_default_pages() {
         'contact' => array(
             'title'    => 'Contact',
             'template' => 'page-contact.php',
+        ),
+        'your-details' => array(
+            'title'    => 'Your Details',
+            'template' => 'page-vehicle-details.php',
         ),
     );
 
@@ -187,14 +192,15 @@ add_action( 'after_switch_theme', 'vehicle_create_default_chat_widget_option' );
 /* Also run once on normal init in case the theme was already active
  * when these defaults were added (e.g. updated from an older version
  * of the theme that didn't set them), without re-running every
- * request. */
+ * request. The flag value is bumped whenever a new default page is
+ * added, so an already-active site still picks it up. */
 function vehicle_ensure_default_pages() {
-    if ( get_option( 'vehicle_default_pages_checked' ) ) {
+    if ( get_option( 'vehicle_default_pages_checked' ) === '2' ) {
         return;
     }
     vehicle_create_default_pages();
     vehicle_create_default_chat_widget_option();
-    update_option( 'vehicle_default_pages_checked', '1' );
+    update_option( 'vehicle_default_pages_checked', '2' );
 }
 add_action( 'init', 'vehicle_ensure_default_pages' );
 
@@ -221,6 +227,17 @@ function vehicle_get_myaccount_url() {
         }
     }
     return wp_login_url();
+}
+
+
+/* ── "Your Details" page URL — the mandatory stop between sign-up/login
+ * and checkout for every customer, signed-in or brand new. ── */
+function vehicle_get_details_url() {
+    $page = get_page_by_path( 'your-details' );
+    if ( $page instanceof WP_Post ) {
+        return get_permalink( $page );
+    }
+    return home_url( '/your-details/' );
 }
 
 
@@ -639,8 +656,8 @@ function vehicle_add_report_to_cart() {
     }
 
     wp_send_json_success( array(
-        'message'     => 'Redirecting to checkout…',
-        'checkoutUrl' => wc_get_checkout_url(),
+        'message'     => 'Redirecting…',
+        'checkoutUrl' => vehicle_get_details_url(),
     ) );
 }
 add_action( 'wp_ajax_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
@@ -649,62 +666,25 @@ add_action( 'wp_ajax_nopriv_vehicle_add_to_cart', 'vehicle_add_report_to_cart' )
 
 /* ── Required Checkout Fields ──
  * Full name and email are already required by WooCommerce by default.
- * This adds: phone required, and a required "Vehicle Registration"
- * field (pre-filled from the hero lookup, but still editable and
- * still validated/required at checkout — the form must be filled in
- * correctly before an order can be placed). */
+ * Phone is made required too. The vehicle registration itself is no
+ * longer collected on this page — it's gathered, along with name/email/
+ * phone, on the separate mandatory "Your Details" step that every
+ * customer (new or returning) must pass through first; see
+ * vehicle_checkout_gate() below. */
 function vehicle_checkout_fields( $fields ) {
     if ( isset( $fields['billing']['billing_phone'] ) ) {
         $fields['billing']['billing_phone']['required'] = true;
     }
-
-    $default_reg = '';
-    if ( function_exists( 'WC' ) && WC()->session ) {
-        $default_reg = WC()->session->get( 'vehicle_reg_number', '' );
-    }
-
-    $fields['billing']['billing_vehicle_reg'] = array(
-        'type'        => 'text',
-        'label'       => 'Vehicle Registration',
-        'placeholder' => 'AB12 CDE',
-        'required'    => true,
-        'class'       => array( 'form-row-wide', 'vehicle-checkout-reg-field' ),
-        'priority'    => 35,
-        'default'     => $default_reg,
-    );
-
     return $fields;
 }
 add_filter( 'woocommerce_checkout_fields', 'vehicle_checkout_fields' );
 
-/* Validate the registration field server-side before the order can
- * be placed — a malformed value blocks checkout just like a missing
- * required field would. */
-function vehicle_validate_checkout_reg_field( $data, $errors ) {
-    $raw = isset( $_POST['billing_vehicle_reg'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_vehicle_reg'] ) ) : '';
-
-    if ( empty( $raw ) ) {
-        $errors->add( 'validation', 'Please enter the vehicle registration number.' );
-        return;
-    }
-
-    if ( ! vehicle_validate_reg_number( $raw ) ) {
-        $errors->add( 'validation', 'Please enter a valid UK registration number.' );
-    }
-}
-add_action( 'woocommerce_after_checkout_validation', 'vehicle_validate_checkout_reg_field', 10, 2 );
-
 
 /* ── Save Reg Number as Order Meta ──
- * The checkout field the customer just filled in/confirmed is
- * authoritative; the WC session value (set at the hero lookup) is
- * only a fallback in the unlikely case the field is somehow absent. */
+ * Captured on the mandatory "Your Details" step before checkout, and
+ * held in the WC session from there. */
 function vehicle_save_order_reg_meta( $order, $data ) {
-    $reg = isset( $_POST['billing_vehicle_reg'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_vehicle_reg'] ) ) : '';
-
-    if ( empty( $reg ) && function_exists( 'WC' ) && WC()->session ) {
-        $reg = WC()->session->get( 'vehicle_reg_number', '' );
-    }
+    $reg = function_exists( 'WC' ) && WC()->session ? WC()->session->get( 'vehicle_reg_number', '' ) : '';
 
     $validated = vehicle_validate_reg_number( $reg );
     if ( $validated ) {
@@ -712,6 +692,92 @@ function vehicle_save_order_reg_meta( $order, $data ) {
     }
 }
 add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 10, 2 );
+
+
+/* ── Mandatory "Your Details" form (name, email, phone, registration) ──
+ * Handles its own submission and gates checkout behind it, for both a
+ * brand-new customer and one who is already signed in — neither can
+ * reach checkout without passing through this step first. */
+function vehicle_handle_details_form_submit() {
+    if ( empty( $_POST['vehicle_details_submit'] ) ) {
+        return;
+    }
+
+    if ( ! isset( $_POST['vehicle_details_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['vehicle_details_nonce'] ), 'vehicle_details_submit' ) ) {
+        wc_add_notice( 'Your session expired — please try again.', 'error' );
+        return;
+    }
+
+    $full_name = sanitize_text_field( wp_unslash( $_POST['vehicle_full_name'] ?? '' ) );
+    $email     = sanitize_email( wp_unslash( $_POST['vehicle_email'] ?? '' ) );
+    $phone     = sanitize_text_field( wp_unslash( $_POST['vehicle_phone'] ?? '' ) );
+    $reg       = vehicle_validate_reg_number( sanitize_text_field( wp_unslash( $_POST['vehicle_reg_number'] ?? '' ) ) );
+
+    if ( empty( $full_name ) ) {
+        wc_add_notice( 'Please enter your full name.', 'error' );
+    }
+    if ( empty( $email ) || ! is_email( $email ) ) {
+        wc_add_notice( 'Please enter a valid email address.', 'error' );
+    }
+    if ( empty( $phone ) ) {
+        wc_add_notice( 'Please enter a phone number.', 'error' );
+    }
+    if ( empty( $reg ) ) {
+        wc_add_notice( 'Please enter a valid UK registration number.', 'error' );
+    }
+
+    if ( wc_notice_count( 'error' ) > 0 ) {
+        return;
+    }
+
+    if ( ! vehicle_add_report_product_to_cart( $reg ) ) {
+        wc_add_notice( 'Could not add the report to your cart. Please try again.', 'error' );
+        return;
+    }
+
+    if ( WC()->session ) {
+        WC()->session->set( 'vehicle_full_name', $full_name );
+        WC()->session->set( 'vehicle_email', $email );
+        WC()->session->set( 'vehicle_phone', $phone );
+        WC()->session->set( 'vehicle_details_complete', 1 );
+    }
+
+    if ( WC()->customer ) {
+        $name_parts = explode( ' ', $full_name, 2 );
+        WC()->customer->set_billing_first_name( $name_parts[0] );
+        WC()->customer->set_billing_last_name( $name_parts[1] ?? '' );
+        WC()->customer->set_billing_email( $email );
+        WC()->customer->set_billing_phone( $phone );
+        WC()->customer->save();
+    }
+
+    wp_safe_redirect( wc_get_checkout_url() );
+    exit;
+}
+add_action( 'template_redirect', 'vehicle_handle_details_form_submit' );
+
+
+/* ── Gate checkout behind the "Your Details" step ──
+ * Applies equally to a signed-in customer and a brand-new one: neither
+ * reaches the checkout page until the mandatory details form has been
+ * submitted in this session. */
+function vehicle_checkout_gate() {
+    if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'order-pay' ) ) {
+        return;
+    }
+
+    if ( ! empty( $_POST['vehicle_details_submit'] ) ) {
+        return;
+    }
+
+    if ( WC()->session && WC()->session->get( 'vehicle_details_complete' ) ) {
+        return;
+    }
+
+    wp_safe_redirect( vehicle_get_details_url() );
+    exit;
+}
+add_action( 'template_redirect', 'vehicle_checkout_gate', 20 );
 
 
 /* ── Notify the business by email (via Resend) the moment a checkout
@@ -900,7 +966,7 @@ function vehicle_wc_login_redirect( $redirect, $user = null ) {
     $reg_number = vehicle_validate_reg_number( $reg_number );
 
     if ( $reg_number && is_user_logged_in() && vehicle_add_report_product_to_cart( $reg_number ) ) {
-        return wc_get_checkout_url();
+        return vehicle_get_details_url();
     }
 
     return $redirect;

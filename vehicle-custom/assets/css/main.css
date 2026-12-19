@@ -2339,6 +2339,40 @@ ul { list-style: none; }
   box-shadow: var(--shadow-md);
 }
 
+.vehicle-details-box {
+  max-width: 560px;
+  margin: 0 auto;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 48px;
+  box-shadow: var(--shadow-md);
+}
+
+.vehicle-details-box h1 {
+  font-size: 1.8rem;
+  color: var(--navy);
+  margin-bottom: 8px;
+}
+
+.vehicle-details-box > p {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  margin-bottom: 28px;
+}
+
+.form-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.vehicle-details-submit {
+  width: 100%;
+  margin-top: 8px;
+}
+
 @media (max-width: 900px) {
   .contact-grid,
   .info-grid {
