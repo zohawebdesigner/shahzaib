@@ -129,6 +129,9 @@ ul { list-style: none; }
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
+  max-height: 100%;
+  overflow: hidden;
   font-weight: 700;
   font-size: 1.25rem;
   letter-spacing: -0.02em;
@@ -154,12 +157,17 @@ ul { list-style: none; }
   letter-spacing: 0;
 }
 
+/* Fixed box (matches the logo file's 2000×750 ratio) so it renders at
+ * the same size everywhere and never stretches, overflows the nav bar,
+ * or shifts layout while loading. */
 .logo-img {
   display: block;
+  width: 117px;
   height: 44px;
-  width: auto;
-  max-width: 220px;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
+  flex-shrink: 0;
 }
 
 .preloader .preloader-logo {

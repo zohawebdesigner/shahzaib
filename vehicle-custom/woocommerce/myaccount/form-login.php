@@ -27,7 +27,7 @@ do_action( 'woocommerce_before_customer_login_form' );
             <!-- Brand panel -->
             <div class="auth-brand-panel">
                 <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="logo">
-                    <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo.webp' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img">
+                    <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo.webp' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img" width="117" height="44">
                 </a>
                 <div class="auth-brand-copy">
                     <h2>Welcome back</h2>
