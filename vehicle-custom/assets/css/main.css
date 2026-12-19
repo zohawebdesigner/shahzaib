@@ -226,15 +226,16 @@ ul { list-style: none; }
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 36px;
+  gap: 28px;
 }
 
 .nav-links a {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 500;
   color: var(--text-secondary);
   transition: color var(--transition);
   position: relative;
+  white-space: nowrap;
 }
 
 .nav-links a::after {
@@ -278,11 +279,31 @@ ul { list-style: none; }
 .nav-cta {
   background: var(--accent) !important;
   color: var(--navy) !important;
-  padding: 10px 22px;
+  padding: 9px 18px;
   border-radius: var(--radius-sm);
   font-weight: 600 !important;
-  font-size: 0.875rem !important;
+  font-size: 0.85rem !important;
+  white-space: nowrap;
   transition: background var(--transition), transform var(--transition) !important;
+}
+
+/* Tablet / small-desktop: tighten the nav so a logged-in menu
+ * (Home, Reports, About, Contact, My Account, Log Out, CTA) never
+ * crowds the logo. */
+@media (max-width: 1240px) and (min-width: 901px) {
+  .logo-img {
+    height: 32px;
+  }
+  .nav-links {
+    gap: 18px;
+  }
+  .nav-links a {
+    font-size: 0.82rem;
+  }
+  .nav-cta {
+    padding: 8px 14px;
+    font-size: 0.8rem !important;
+  }
 }
 
 .nav-cta::after { display: none !important; }

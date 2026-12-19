@@ -46,7 +46,7 @@ $recent_orders    = array_slice( $customer_orders, 0, 6 );
         </div>
     </div>
     <div class="account-stat-card">
-        <div class="account-stat-icon"><svg viewBox="0 0 24 24"><polyline points="2 6 5 9 10 3"/></svg></div>
+        <div class="account-stat-icon"><svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg></div>
         <div>
             <div class="account-stat-num"><?php echo esc_html( $completed_orders ); ?></div>
             <div class="account-stat-label">Completed &amp; in progress</div>

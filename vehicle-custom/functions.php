@@ -176,15 +176,24 @@ function vehicle_create_default_pages() {
 }
 add_action( 'after_switch_theme', 'vehicle_create_default_pages' );
 
+/* Give the chat widget a working API URL immediately. add_option()
+ * only writes the value if the option doesn't already exist, so this
+ * never overwrites a URL the site owner later changes in Settings. */
+function vehicle_create_default_chat_widget_option() {
+    add_option( 'vehicle_chat_widget_api_url', 'https://chatgot-tit2.onrender.com/api/chat' );
+}
+add_action( 'after_switch_theme', 'vehicle_create_default_chat_widget_option' );
+
 /* Also run once on normal init in case the theme was already active
- * when these pages were added (e.g. updated from an older version
- * of the theme that didn't create them), without re-running every
+ * when these defaults were added (e.g. updated from an older version
+ * of the theme that didn't set them), without re-running every
  * request. */
 function vehicle_ensure_default_pages() {
     if ( get_option( 'vehicle_default_pages_checked' ) ) {
         return;
     }
     vehicle_create_default_pages();
+    vehicle_create_default_chat_widget_option();
     update_option( 'vehicle_default_pages_checked', '1' );
 }
 add_action( 'init', 'vehicle_ensure_default_pages' );
@@ -262,11 +271,7 @@ function vehicle_handle_contact() {
         wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
     }
 
-    $to      = get_option( 'admin_email' );
-    $headers = array(
-        'Content-Type: text/html; charset=UTF-8',
-        'Reply-To: ' . $name . ' <' . $email . '>',
-    );
+    $to = vehicle_get_notification_email();
 
     $body  = '<h2>New Contact Enquiry</h2>';
     $body .= '<p><strong>Name:</strong> ' . esc_html( $name ) . '</p>';
@@ -275,7 +280,15 @@ function vehicle_handle_contact() {
     $body .= '<p><strong>Message:</strong></p>';
     $body .= '<p>' . nl2br( esc_html( $message ) ) . '</p>';
 
-    $sent = wp_mail( $to, 'Contact: ' . $subject, $body, $headers );
+    $sent = vehicle_send_via_resend( $to, 'Contact: ' . $subject, $body, '', $email );
+
+    if ( ! $sent ) {
+        $headers = array(
+            'Content-Type: text/html; charset=UTF-8',
+            'Reply-To: ' . $name . ' <' . $email . '>',
+        );
+        $sent = wp_mail( $to, 'Contact: ' . $subject, $body, $headers );
+    }
 
     if ( ! $sent ) {
         wp_send_json_error( array( 'message' => 'There was a problem sending your message. Please try again or email us directly.' ) );
@@ -334,6 +347,45 @@ function vehicle_register_settings() {
         'general',
         'default'
     );
+
+    register_setting( 'general', 'vehicle_resend_api_key', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    add_settings_field(
+        'vehicle_resend_api_key',
+        'Resend API Key',
+        'vehicle_render_resend_key_setting',
+        'general',
+        'default'
+    );
+
+    register_setting( 'general', 'vehicle_resend_from_email', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    add_settings_field(
+        'vehicle_resend_from_email',
+        'Resend "From" Address',
+        'vehicle_render_resend_from_setting',
+        'general',
+        'default'
+    );
+
+    register_setting( 'general', 'vehicle_resend_to_email', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ) );
+    add_settings_field(
+        'vehicle_resend_to_email',
+        'Notifications Go To',
+        'vehicle_render_resend_to_setting',
+        'general',
+        'default'
+    );
 }
 add_action( 'admin_init', 'vehicle_register_settings' );
 
@@ -382,6 +434,84 @@ function vehicle_render_chat_widget_setting() {
         esc_attr( $url )
     );
     echo '<p class="description">The chat assistant\'s API endpoint. Leave blank to hide the chat widget entirely.</p>';
+}
+
+function vehicle_render_resend_key_setting() {
+    $key = get_option( 'vehicle_resend_api_key', '' );
+    printf(
+        '<input type="password" name="vehicle_resend_api_key" value="%s" class="regular-text" autocomplete="off" placeholder="re_xxxxxxxxxxxxxxxxxxxxxxxx" />',
+        esc_attr( $key )
+    );
+    echo '<p class="description">From resend.com &gt; API Keys. The contact form and pre-checkout notification email both use this. Leave blank to fall back to the server\'s normal email sending (wp_mail).</p>';
+}
+
+function vehicle_render_resend_from_setting() {
+    $from = get_option( 'vehicle_resend_from_email', '' );
+    printf(
+        '<input type="text" name="vehicle_resend_from_email" value="%s" class="regular-text" placeholder="MotorValidate &lt;no-reply@motorvalidate.co.uk&gt;" />',
+        esc_attr( $from )
+    );
+    echo '<p class="description">Must be on a domain verified in your Resend account, or sending will fail. Leave blank to use the site name and admin email.</p>';
+}
+
+function vehicle_render_resend_to_setting() {
+    $to = get_option( 'vehicle_resend_to_email', '' );
+    printf(
+        '<input type="text" name="vehicle_resend_to_email" value="%s" class="regular-text" placeholder="info@motorvalidate.co.uk" />',
+        esc_attr( $to )
+    );
+    echo '<p class="description">Where contact enquiries and pre-checkout notifications are delivered. Leave blank to use the site\'s admin email.</p>';
+}
+
+/* ── Send an email through the Resend API (https://resend.com).
+ * Returns true on success, false on any failure (caller should fall
+ * back to wp_mail()). Does nothing — safely — if no API key is
+ * configured in Settings > General. ── */
+function vehicle_send_via_resend( $to, $subject, $html, $text = '', $reply_to = '' ) {
+    $api_key = trim( (string) get_option( 'vehicle_resend_api_key', '' ) );
+    if ( empty( $api_key ) || empty( $to ) ) {
+        return false;
+    }
+
+    $from = trim( (string) get_option( 'vehicle_resend_from_email', '' ) );
+    if ( empty( $from ) ) {
+        $from = get_bloginfo( 'name' ) . ' <' . get_option( 'admin_email' ) . '>';
+    }
+
+    $payload = array(
+        'from'    => $from,
+        'to'      => array( $to ),
+        'subject' => $subject,
+        'html'    => $html,
+    );
+    if ( ! empty( $text ) ) {
+        $payload['text'] = $text;
+    }
+    if ( ! empty( $reply_to ) && is_email( $reply_to ) ) {
+        $payload['reply_to'] = $reply_to;
+    }
+
+    $response = wp_remote_post( 'https://api.resend.com/emails', array(
+        'headers' => array(
+            'Authorization' => 'Bearer ' . $api_key,
+            'Content-Type'  => 'application/json',
+        ),
+        'body'    => wp_json_encode( $payload ),
+        'timeout' => 20,
+    ) );
+
+    if ( is_wp_error( $response ) ) {
+        return false;
+    }
+
+    $code = wp_remote_retrieve_response_code( $response );
+    return $code >= 200 && $code < 300;
+}
+
+/* Where contact/pre-checkout notification emails are delivered. */
+function vehicle_get_notification_email() {
+    $to = trim( (string) get_option( 'vehicle_resend_to_email', '' ) );
+    return $to ? $to : get_option( 'admin_email' );
 }
 
 
