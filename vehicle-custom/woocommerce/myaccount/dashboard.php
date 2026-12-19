@@ -39,16 +39,25 @@ $recent_orders    = array_slice( $customer_orders, 0, 6 );
 
 <div class="account-stats">
     <div class="account-stat-card">
-        <div class="account-stat-num"><?php echo esc_html( $total_orders ); ?></div>
-        <div class="account-stat-label">Total reports ordered</div>
+        <div class="account-stat-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div>
+            <div class="account-stat-num"><?php echo esc_html( $total_orders ); ?></div>
+            <div class="account-stat-label">Total reports ordered</div>
+        </div>
     </div>
     <div class="account-stat-card">
-        <div class="account-stat-num"><?php echo esc_html( $completed_orders ); ?></div>
-        <div class="account-stat-label">Completed &amp; in progress</div>
+        <div class="account-stat-icon"><svg viewBox="0 0 24 24"><polyline points="2 6 5 9 10 3"/></svg></div>
+        <div>
+            <div class="account-stat-num"><?php echo esc_html( $completed_orders ); ?></div>
+            <div class="account-stat-label">Completed &amp; in progress</div>
+        </div>
     </div>
     <div class="account-stat-card">
-        <div class="account-stat-num"><?php echo $last_order_date ? esc_html( $last_order_date->date_i18n( 'd M Y' ) ) : '—'; ?></div>
-        <div class="account-stat-label">Most recent order</div>
+        <div class="account-stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+        <div>
+            <div class="account-stat-num"><?php echo $last_order_date ? esc_html( $last_order_date->date_i18n( 'd M Y' ) ) : '—'; ?></div>
+            <div class="account-stat-label">Most recent order</div>
+        </div>
     </div>
 </div>
 
@@ -68,11 +77,10 @@ $recent_orders    = array_slice( $customer_orders, 0, 6 );
             ?>
             <div class="account-order-row">
                 <div class="account-order-meta">
-                    <?php if ( $reg ) : ?>
-                        <span class="account-order-reg"><span>GB</span><span><?php echo esc_html( $reg ); ?></span></span>
-                    <?php else : ?>
-                        <span class="account-order-reg"><span>—</span></span>
-                    <?php endif; ?>
+                    <span class="account-order-reg">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+                        <span><?php echo $reg ? esc_html( $reg ) : '—'; ?></span>
+                    </span>
                     <span class="account-order-date"><?php echo esc_html( wc_format_datetime( $order->get_date_created() ) ); ?></span>
                 </div>
                 <div class="account-order-meta">

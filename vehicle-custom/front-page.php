@@ -36,7 +36,6 @@
 
             <div class="hero-visual">
                 <div class="hero-car-showcase">
-                    <span class="hero-sample-tag">Sample result — for illustration</span>
                     <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/mini-cooper.jpg' ); ?>" alt="Vehicle inspection showcase" class="hero-showcase-img" loading="eager">
 
                     <div class="hero-info-card hero-info-card--warranty">

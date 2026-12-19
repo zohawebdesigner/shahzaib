@@ -404,6 +404,30 @@ function vehicle_transfer_reg_to_session_on_register( $customer_id ) {
 add_action( 'woocommerce_created_customer', 'vehicle_transfer_reg_to_session_on_register', 10, 1 );
 
 
+/* ── Add the report product to the cart for a given, already-validated
+ * registration number. Shared by the AJAX "check vehicle" handler and
+ * the post-signup/login redirect, so the cart actually has the report
+ * in it by the time a brand-new customer reaches checkout. ── */
+function vehicle_add_report_product_to_cart( $reg_number ) {
+    if ( ! class_exists( 'WooCommerce' ) || ! WC()->cart ) {
+        return false;
+    }
+
+    $product_id = get_option( 'vehicle_report_product_id' );
+    if ( ! $product_id || get_post_status( $product_id ) !== 'publish' ) {
+        return false;
+    }
+
+    WC()->cart->empty_cart();
+
+    if ( WC()->session ) {
+        WC()->session->set( 'vehicle_reg_number', $reg_number );
+    }
+
+    return (bool) WC()->cart->add_to_cart( $product_id );
+}
+
+
 /* ── Add Report to Cart via AJAX ── */
 function vehicle_add_report_to_cart() {
     check_ajax_referer( 'vehicle_add_to_cart', 'nonce' );
@@ -419,20 +443,7 @@ function vehicle_add_report_to_cart() {
         wp_send_json_error( array( 'message' => 'Please enter a valid UK registration number.' ) );
     }
 
-    $product_id = get_option( 'vehicle_report_product_id' );
-    if ( ! $product_id || get_post_status( $product_id ) !== 'publish' ) {
-        wp_send_json_error( array( 'message' => 'Report product not found. Please contact support.' ) );
-    }
-
-    WC()->cart->empty_cart();
-
-    if ( WC()->session ) {
-        WC()->session->set( 'vehicle_reg_number', $reg_number );
-    }
-
-    $cart_item_key = WC()->cart->add_to_cart( $product_id );
-
-    if ( ! $cart_item_key ) {
+    if ( ! vehicle_add_report_product_to_cart( $reg_number ) ) {
         wp_send_json_error( array( 'message' => 'Could not add report to cart. Please try again.' ) );
     }
 
@@ -614,20 +625,43 @@ function vehicle_email_reg_number( $order, $sent_to_admin, $plain_text ) {
 add_action( 'woocommerce_email_after_order_table', 'vehicle_email_reg_number', 10, 3 );
 
 
-/* ── WooCommerce My Account: redirect after login to home or checkout ── */
-function vehicle_wc_login_redirect( $redirect, $user ) {
-    if ( function_exists( 'WC' ) && WC()->session && WC()->session->get( 'vehicle_reg_number' ) ) {
-        return wc_get_checkout_url();
+/* ── WooCommerce My Account: redirect after login/signup straight to checkout ──
+ * This is the "input a reg number → sign up → checkout" journey. The WC
+ * session is the authoritative place the reg number lives once it's
+ * there, but on the very request that creates the session (immediately
+ * after signup) a browser may not have round-tripped the session cookie
+ * yet, so the plain cookie set at the hero input is trusted here too —
+ * it was set moments earlier in the same browser and is the signal that
+ * a report purchase is in progress. Either source sends the customer to
+ * checkout instead of back to My Account. */
+function vehicle_wc_login_redirect( $redirect, $user = null ) {
+    if ( ! function_exists( 'WC' ) ) {
+        return $redirect;
     }
 
-    if ( isset( $_COOKIE['vehicle_reg_number'] ) && ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
-        return home_url( '/' );
+    $reg_number = '';
+
+    if ( WC()->session && WC()->session->get( 'vehicle_reg_number' ) ) {
+        $reg_number = WC()->session->get( 'vehicle_reg_number' );
+    } elseif ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $reg_number = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+    }
+
+    $reg_number = vehicle_validate_reg_number( $reg_number );
+
+    if ( $reg_number && is_user_logged_in() && vehicle_add_report_product_to_cart( $reg_number ) ) {
+        return wc_get_checkout_url();
     }
 
     return $redirect;
 }
 add_filter( 'woocommerce_login_redirect', 'vehicle_wc_login_redirect', 10, 2 );
 add_filter( 'woocommerce_registration_redirect', 'vehicle_wc_login_redirect', 10, 2 );
+
+/* Make sure a new customer is logged straight in after signing up
+ * (rather than being sent back to the login form), since the checkout
+ * redirect above only helps a customer who is actually authenticated. */
+add_filter( 'woocommerce_registration_auth_new_customers', '__return_true' );
 
 
 /* ── Redirect wp-login.php to WooCommerce My Account ── */
