@@ -190,6 +190,14 @@
       });
     }
 
+    /* ═══ CHECKOUT: auto-uppercase the Vehicle Registration field ═══ */
+    var checkoutRegInput = document.getElementById('billing_vehicle_reg');
+    if (checkoutRegInput) {
+      checkoutRegInput.addEventListener('input', function () {
+        this.value = this.value.toUpperCase().replace(/[^A-Z0-9 ]/g, '');
+      });
+    }
+
     /* ═══ CONTACT FORM ═══ */
     var contactForm = document.getElementById('vehicle-contact-form');
     if (contactForm && typeof vehicleAjax !== 'undefined') {

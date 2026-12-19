@@ -647,47 +647,106 @@ add_action( 'wp_ajax_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
 add_action( 'wp_ajax_nopriv_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
 
 
-/* ── Display Reg Number on Checkout Page ── */
-function vehicle_checkout_reg_display() {
-    $reg = '';
-
-    if ( function_exists( 'WC' ) && WC()->session ) {
-        $reg = WC()->session->get( 'vehicle_reg_number', '' );
+/* ── Required Checkout Fields ──
+ * Full name and email are already required by WooCommerce by default.
+ * This adds: phone required, and a required "Vehicle Registration"
+ * field (pre-filled from the hero lookup, but still editable and
+ * still validated/required at checkout — the form must be filled in
+ * correctly before an order can be placed). */
+function vehicle_checkout_fields( $fields ) {
+    if ( isset( $fields['billing']['billing_phone'] ) ) {
+        $fields['billing']['billing_phone']['required'] = true;
     }
 
-    if ( empty( $reg ) ) {
+    $default_reg = '';
+    if ( function_exists( 'WC' ) && WC()->session ) {
+        $default_reg = WC()->session->get( 'vehicle_reg_number', '' );
+    }
+
+    $fields['billing']['billing_vehicle_reg'] = array(
+        'type'        => 'text',
+        'label'       => 'Vehicle Registration',
+        'placeholder' => 'AB12 CDE',
+        'required'    => true,
+        'class'       => array( 'form-row-wide', 'vehicle-checkout-reg-field' ),
+        'priority'    => 35,
+        'default'     => $default_reg,
+    );
+
+    return $fields;
+}
+add_filter( 'woocommerce_checkout_fields', 'vehicle_checkout_fields' );
+
+/* Validate the registration field server-side before the order can
+ * be placed — a malformed value blocks checkout just like a missing
+ * required field would. */
+function vehicle_validate_checkout_reg_field( $data, $errors ) {
+    $raw = isset( $_POST['billing_vehicle_reg'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_vehicle_reg'] ) ) : '';
+
+    if ( empty( $raw ) ) {
+        $errors->add( 'validation', 'Please enter the vehicle registration number.' );
         return;
     }
-    ?>
-    <div class="vehicle-checkout-reg">
-        <h3>Vehicle Registration</h3>
-        <div class="vehicle-checkout-reg__plate">
-            <span class="vehicle-checkout-reg__badge">GB</span>
-            <span class="vehicle-checkout-reg__number"><?php echo esc_html( $reg ); ?></span>
-        </div>
-        <p class="vehicle-checkout-reg__note">This registration number will be attached to your order.</p>
-    </div>
-    <?php
+
+    if ( ! vehicle_validate_reg_number( $raw ) ) {
+        $errors->add( 'validation', 'Please enter a valid UK registration number.' );
+    }
 }
-add_action( 'woocommerce_before_order_notes', 'vehicle_checkout_reg_display' );
+add_action( 'woocommerce_after_checkout_validation', 'vehicle_validate_checkout_reg_field', 10, 2 );
 
 
-/* ── Save Reg Number as Order Meta (WC session is authoritative) ── */
+/* ── Save Reg Number as Order Meta ──
+ * The checkout field the customer just filled in/confirmed is
+ * authoritative; the WC session value (set at the hero lookup) is
+ * only a fallback in the unlikely case the field is somehow absent. */
 function vehicle_save_order_reg_meta( $order, $data ) {
-    $reg = '';
+    $reg = isset( $_POST['billing_vehicle_reg'] ) ? sanitize_text_field( wp_unslash( $_POST['billing_vehicle_reg'] ) ) : '';
 
-    if ( function_exists( 'WC' ) && WC()->session ) {
+    if ( empty( $reg ) && function_exists( 'WC' ) && WC()->session ) {
         $reg = WC()->session->get( 'vehicle_reg_number', '' );
     }
 
-    if ( ! empty( $reg ) ) {
-        $validated = vehicle_validate_reg_number( $reg );
-        if ( $validated ) {
-            $order->update_meta_data( '_vehicle_reg_number', $validated );
-        }
+    $validated = vehicle_validate_reg_number( $reg );
+    if ( $validated ) {
+        $order->update_meta_data( '_vehicle_reg_number', $validated );
     }
 }
 add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 10, 2 );
+
+
+/* ── Notify the business by email (via Resend) the moment a checkout
+ * is submitted — this is the "must-fill form" notification, sent
+ * regardless of payment outcome, since it's about the enquiry/order
+ * itself rather than confirmed payment. ── */
+function vehicle_notify_new_checkout( $order_id ) {
+    $order = wc_get_order( $order_id );
+    if ( ! $order ) {
+        return;
+    }
+
+    $to  = vehicle_get_notification_email();
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+
+    $rows = array(
+        array( 'Name', $order->get_formatted_billing_full_name() ),
+        array( 'Email', $order->get_billing_email() ),
+        array( 'Phone', $order->get_billing_phone() ?: '—' ),
+        array( 'Vehicle Registration', $reg ?: '—' ),
+        array( 'Order', '#' . $order->get_order_number() ),
+    );
+
+    $html = '<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;">';
+    $html .= '<h2 style="margin:0 0 4px;">New checkout submitted</h2>';
+    $html .= '<p style="margin:0 0 18px;color:#666;">Via the checkout form on ' . esc_html( get_bloginfo( 'name' ) ) . '</p>';
+    $html .= '<table style="border-collapse:collapse;font-size:14px;width:100%;">';
+    foreach ( $rows as $r ) {
+        $html .= '<tr><td style="padding:8px 14px;border:1px solid #eee;background:#f8f6f1;font-weight:600;white-space:nowrap;">' . esc_html( $r[0] ) . '</td><td style="padding:8px 14px;border:1px solid #eee;">' . esc_html( $r[1] ) . '</td></tr>';
+    }
+    $html .= '</table></div>';
+
+    vehicle_send_via_resend( $to, 'New checkout: ' . $order->get_formatted_billing_full_name() . ' (' . ( $reg ?: 'no reg' ) . ')', $html, '', $order->get_billing_email() );
+}
+add_action( 'woocommerce_checkout_order_processed', 'vehicle_notify_new_checkout', 20, 1 );
 
 
 /* ── Clear Stored Reg After Successful Order ── */
