@@ -3417,3 +3417,10 @@ body.woocommerce-order-received .site-main {
 }
 
 .entry__content p { margin-bottom: 16px; }
+
+.logo-img {
+	width:200px
+}
+.logo img{
+	width:200px
+}
