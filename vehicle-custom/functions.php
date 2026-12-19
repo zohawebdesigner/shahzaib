@@ -7,9 +7,10 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'VEHICLE_THEME_VERSION', '1.0.0' );
+define( 'VEHICLE_THEME_VERSION', '2.1.0' );
 define( 'VEHICLE_THEME_DIR', get_template_directory() );
 define( 'VEHICLE_THEME_URI', get_template_directory_uri() );
+
 
 /* ── Theme Setup ── */
 function vehicle_theme_setup() {
@@ -19,23 +20,22 @@ function vehicle_theme_setup() {
     add_theme_support( 'woocommerce' );
 
     register_nav_menus( array(
-        'primary'   => __( 'Primary Menu', 'vehicle-custom' ),
-        'footer'    => __( 'Footer Menu', 'vehicle-custom' ),
+        'primary' => __( 'Primary Menu', 'vehicle-custom' ),
+        'footer'  => __( 'Footer Menu', 'vehicle-custom' ),
     ) );
 }
 add_action( 'after_setup_theme', 'vehicle_theme_setup' );
 
+
 /* ── Enqueue Styles & Scripts ── */
 function vehicle_enqueue_assets() {
-    // Google Fonts — Poppins + Barlow Condensed
     wp_enqueue_style(
         'vehicle-google-fonts',
-        'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600&display=swap',
+        'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap',
         array(),
         null
     );
 
-    // Main stylesheet
     wp_enqueue_style(
         'vehicle-main-style',
         VEHICLE_THEME_URI . '/assets/css/main.css',
@@ -43,7 +43,6 @@ function vehicle_enqueue_assets() {
         VEHICLE_THEME_VERSION
     );
 
-    // WordPress default stylesheet
     wp_enqueue_style(
         'vehicle-style',
         get_stylesheet_uri(),
@@ -51,7 +50,6 @@ function vehicle_enqueue_assets() {
         VEHICLE_THEME_VERSION
     );
 
-    // GSAP from CDN
     wp_enqueue_script(
         'gsap',
         'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js',
@@ -68,7 +66,6 @@ function vehicle_enqueue_assets() {
         true
     );
 
-    // Main JS
     wp_enqueue_script(
         'vehicle-main-js',
         VEHICLE_THEME_URI . '/assets/js/main.js',
@@ -76,36 +73,682 @@ function vehicle_enqueue_assets() {
         VEHICLE_THEME_VERSION,
         true
     );
+
+    wp_localize_script( 'vehicle-main-js', 'vehicleAjax', array(
+        'ajaxUrl'            => admin_url( 'admin-ajax.php' ),
+        'contactNonce'       => wp_create_nonce( 'vehicle_contact' ),
+        'addToCartNonce'     => wp_create_nonce( 'vehicle_add_to_cart' ),
+        'isLoggedIn'         => is_user_logged_in(),
+        'loginUrl'           => vehicle_get_myaccount_url(),
+        'signupUrl'          => add_query_arg( 'register', '1', vehicle_get_myaccount_url() ),
+        'myAccountUrl'       => vehicle_get_myaccount_url(),
+        'homeUrl'            => home_url( '/' ),
+        'checkoutUrl'        => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : '',
+    ) );
+
+    vehicle_enqueue_chat_widget();
 }
 add_action( 'wp_enqueue_scripts', 'vehicle_enqueue_assets' );
 
-/* ── WooCommerce Support ── */
-function vehicle_woocommerce_support() {
-    add_theme_support( 'woocommerce' );
+
+/* ── Chat Widget (separate Node.js assistant, see
+ * General Settings > Chat Widget API URL) ──
+ * The widget is a small bubble fixed to the bottom-right corner,
+ * closed by default. It talks to a separately-hosted Node service —
+ * nothing it calls runs inside WordPress. Leaving the API URL setting
+ * blank hides the widget entirely rather than showing a broken one. */
+function vehicle_enqueue_chat_widget() {
+    $api_url = trim( (string) get_option( 'vehicle_chat_widget_api_url', '' ) );
+
+    if ( empty( $api_url ) ) {
+        return;
+    }
+
+    wp_enqueue_style(
+        'vehicle-chat-widget',
+        VEHICLE_THEME_URI . '/assets/css/chat-widget.css',
+        array(),
+        VEHICLE_THEME_VERSION
+    );
+
+    wp_enqueue_script(
+        'vehicle-chat-widget',
+        VEHICLE_THEME_URI . '/assets/js/chat-widget.js',
+        array(),
+        VEHICLE_THEME_VERSION,
+        true
+    );
+
+    wp_add_inline_script(
+        'vehicle-chat-widget',
+        'window.MOTORVALIDATE_CHAT_API = ' . wp_json_encode( esc_url_raw( $api_url ) ) . ';',
+        'before'
+    );
 }
-add_action( 'after_setup_theme', 'vehicle_woocommerce_support' );
+
 
 /* ── Custom Page Templates ── */
 function vehicle_add_page_templates( $templates ) {
     $templates['page-about.php']   = 'About Us';
     $templates['page-contact.php'] = 'Contact';
-    $templates['page-login.php']   = 'Login';
-    $templates['page-signup.php']  = 'Sign Up';
     return $templates;
 }
 add_filter( 'theme_page_templates', 'vehicle_add_page_templates' );
+
+
+/* ── Auto-create the About and Contact pages on theme activation ──
+ * Without this, the "About"/"Contact" links in the menu 404 until
+ * someone manually creates a Page with that slug in wp-admin and
+ * assigns the matching template. Creating them here makes the
+ * theme work immediately after activation. */
+function vehicle_create_default_pages() {
+    $pages = array(
+        'about'   => array(
+            'title'    => 'About',
+            'template' => 'page-about.php',
+        ),
+        'contact' => array(
+            'title'    => 'Contact',
+            'template' => 'page-contact.php',
+        ),
+    );
+
+    foreach ( $pages as $slug => $page ) {
+        $existing = get_page_by_path( $slug );
+
+        if ( $existing instanceof WP_Post ) {
+            update_post_meta( $existing->ID, '_wp_page_template', $page['template'] );
+            continue;
+        }
+
+        $page_id = wp_insert_post( array(
+            'post_title'   => $page['title'],
+            'post_name'    => $slug,
+            'post_status'  => 'publish',
+            'post_type'    => 'page',
+            'post_content' => '',
+        ) );
+
+        if ( $page_id && ! is_wp_error( $page_id ) ) {
+            update_post_meta( $page_id, '_wp_page_template', $page['template'] );
+        }
+    }
+}
+add_action( 'after_switch_theme', 'vehicle_create_default_pages' );
+
+/* Also run once on normal init in case the theme was already active
+ * when these pages were added (e.g. updated from an older version
+ * of the theme that didn't create them), without re-running every
+ * request. */
+function vehicle_ensure_default_pages() {
+    if ( get_option( 'vehicle_default_pages_checked' ) ) {
+        return;
+    }
+    vehicle_create_default_pages();
+    update_option( 'vehicle_default_pages_checked', '1' );
+}
+add_action( 'init', 'vehicle_ensure_default_pages' );
+
 
 /* ── Body Classes ── */
 function vehicle_body_classes( $classes ) {
     if ( is_front_page() ) {
         $classes[] = 'is-front-page';
     }
+    if ( function_exists( 'is_account_page' ) && is_account_page() ) {
+        $classes[] = 'is-myaccount-page';
+    }
     return $classes;
 }
 add_filter( 'body_class', 'vehicle_body_classes' );
+
+
+/* ── WooCommerce My Account URL Helper ── */
+function vehicle_get_myaccount_url() {
+    if ( function_exists( 'wc_get_page_id' ) ) {
+        $page_id = wc_get_page_id( 'myaccount' );
+        if ( $page_id > 0 ) {
+            return get_permalink( $page_id );
+        }
+    }
+    return wp_login_url();
+}
+
+
+/* ── Dynamic Report Price (never hardcode the price in templates) ── */
+function vehicle_get_report_price( $with_symbol = true ) {
+    $product_id = get_option( 'vehicle_report_product_id' );
+
+    if ( $product_id && function_exists( 'wc_get_product' ) ) {
+        $product = wc_get_product( $product_id );
+        if ( $product ) {
+            $price = $product->get_price();
+            if ( $price !== '' ) {
+                return $with_symbol ? '£' . number_format( (float) $price, 2 ) : number_format( (float) $price, 2 );
+            }
+        }
+    }
+
+    return $with_symbol ? '£[price]' : '[price]';
+}
+
 
 /* ── Excerpt Length ── */
 function vehicle_excerpt_length( $length ) {
     return 20;
 }
 add_filter( 'excerpt_length', 'vehicle_excerpt_length' );
+
+
+/* ═══════════════════════════════════════════
+   CONTACT FORM — AJAX HANDLER (Fallback)
+   Kept until WPForms/CF7 plugin is configured.
+   ═══════════════════════════════════════════ */
+
+/* ── Contact Form ── */
+function vehicle_handle_contact() {
+    check_ajax_referer( 'vehicle_contact', 'nonce' );
+
+    $name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+    $email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+    $subject = sanitize_text_field( wp_unslash( $_POST['subject'] ?? 'Website Enquiry' ) );
+    $message = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
+
+    if ( empty( $name ) || empty( $email ) || empty( $message ) ) {
+        wp_send_json_error( array( 'message' => 'Please fill in all required fields.' ) );
+    }
+
+    if ( ! is_email( $email ) ) {
+        wp_send_json_error( array( 'message' => 'Please enter a valid email address.' ) );
+    }
+
+    $to      = get_option( 'admin_email' );
+    $headers = array(
+        'Content-Type: text/html; charset=UTF-8',
+        'Reply-To: ' . $name . ' <' . $email . '>',
+    );
+
+    $body  = '<h2>New Contact Enquiry</h2>';
+    $body .= '<p><strong>Name:</strong> ' . esc_html( $name ) . '</p>';
+    $body .= '<p><strong>Email:</strong> ' . esc_html( $email ) . '</p>';
+    $body .= '<p><strong>Subject:</strong> ' . esc_html( $subject ) . '</p>';
+    $body .= '<p><strong>Message:</strong></p>';
+    $body .= '<p>' . nl2br( esc_html( $message ) ) . '</p>';
+
+    $sent = wp_mail( $to, 'Contact: ' . $subject, $body, $headers );
+
+    if ( ! $sent ) {
+        wp_send_json_error( array( 'message' => 'There was a problem sending your message. Please try again or email us directly.' ) );
+    }
+
+    wp_send_json_success( array( 'message' => 'Thank you! Your message has been sent. We\'ll be in touch shortly.' ) );
+}
+add_action( 'wp_ajax_vehicle_contact', 'vehicle_handle_contact' );
+add_action( 'wp_ajax_nopriv_vehicle_contact', 'vehicle_handle_contact' );
+
+
+/* ═══════════════════════════════════════════
+   WOOCOMMERCE — PRODUCT & ORDER INTEGRATION
+   ═══════════════════════════════════════════ */
+
+/* ── Admin Setting: Select Report Product ── */
+function vehicle_register_settings() {
+    register_setting( 'general', 'vehicle_report_product_id', array(
+        'type'              => 'integer',
+        'sanitize_callback' => 'absint',
+        'default'           => 0,
+    ) );
+
+    add_settings_field(
+        'vehicle_report_product_id',
+        'Vehicle Report Product',
+        'vehicle_render_product_setting',
+        'general',
+        'default'
+    );
+
+    register_setting( 'general', 'vehicle_contact_form_shortcode', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'wp_kses_post',
+        'default'           => '',
+    ) );
+
+    add_settings_field(
+        'vehicle_contact_form_shortcode',
+        'Contact Form Shortcode',
+        'vehicle_render_contact_form_setting',
+        'general',
+        'default'
+    );
+
+    register_setting( 'general', 'vehicle_chat_widget_api_url', array(
+        'type'              => 'string',
+        'sanitize_callback' => 'esc_url_raw',
+        'default'           => 'https://chatgot-tit2.onrender.com/api/chat',
+    ) );
+
+    add_settings_field(
+        'vehicle_chat_widget_api_url',
+        'Chat Widget API URL',
+        'vehicle_render_chat_widget_setting',
+        'general',
+        'default'
+    );
+}
+add_action( 'admin_init', 'vehicle_register_settings' );
+
+function vehicle_render_product_setting() {
+    $selected = get_option( 'vehicle_report_product_id', 0 );
+
+    if ( ! class_exists( 'WooCommerce' ) ) {
+        echo '<p>WooCommerce is not active. Please activate WooCommerce to select a report product.</p>';
+        return;
+    }
+
+    $products = wc_get_products( array(
+        'status' => 'publish',
+        'limit'  => 100,
+        'type'   => 'simple',
+    ) );
+
+    echo '<select name="vehicle_report_product_id">';
+    echo '<option value="0">— Select a product —</option>';
+    foreach ( $products as $product ) {
+        printf(
+            '<option value="%d"%s>%s (£%s)</option>',
+            $product->get_id(),
+            selected( $selected, $product->get_id(), false ),
+            esc_html( $product->get_name() ),
+            esc_html( $product->get_price() )
+        );
+    }
+    echo '</select>';
+    echo '<p class="description">Select the WooCommerce product that represents a vehicle history report. Create the product manually in WooCommerce &gt; Products first.</p>';
+}
+
+function vehicle_render_contact_form_setting() {
+    $shortcode = get_option( 'vehicle_contact_form_shortcode', '' );
+    printf(
+        '<input type="text" name="vehicle_contact_form_shortcode" value="%s" class="regular-text" placeholder="[wpforms id=&quot;123&quot;]" />',
+        esc_attr( $shortcode )
+    );
+    echo '<p class="description">Paste the WPForms or Contact Form 7 shortcode here. Leave blank to use the built-in contact form.</p>';
+}
+
+function vehicle_render_chat_widget_setting() {
+    $url = get_option( 'vehicle_chat_widget_api_url', 'https://chatgot-tit2.onrender.com/api/chat' );
+    printf(
+        '<input type="url" name="vehicle_chat_widget_api_url" value="%s" class="regular-text" placeholder="https://your-chatbot.onrender.com/api/chat" />',
+        esc_attr( $url )
+    );
+    echo '<p class="description">The chat assistant\'s API endpoint. Leave blank to hide the chat widget entirely.</p>';
+}
+
+
+function vehicle_admin_notice_no_product() {
+    if ( ! class_exists( 'WooCommerce' ) ) {
+        return;
+    }
+
+    $product_id = get_option( 'vehicle_report_product_id', 0 );
+    if ( $product_id && get_post_status( $product_id ) === 'publish' ) {
+        return;
+    }
+
+    $screen = get_current_screen();
+    if ( $screen && in_array( $screen->id, array( 'options-general', 'dashboard' ), true ) ) {
+        echo '<div class="notice notice-warning"><p>';
+        echo '<strong>Vehicle Report:</strong> No report product is configured. ';
+        echo 'Go to <a href="' . esc_url( admin_url( 'options-general.php' ) ) . '">Settings &gt; General</a> and select a product under "Vehicle Report Product".';
+        echo '</p></div>';
+    }
+}
+add_action( 'admin_notices', 'vehicle_admin_notice_no_product' );
+
+
+/* ── Validate UK Registration Number Format (Server-Side) ── */
+function vehicle_validate_reg_number( $reg ) {
+    $reg = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', $reg ) );
+
+    if ( strlen( $reg ) < 2 || strlen( $reg ) > 7 ) {
+        return false;
+    }
+
+    return $reg;
+}
+
+
+/* ── Transfer Cookie Reg to WC Session After Login ── */
+function vehicle_transfer_reg_to_session( $user_login, $user ) {
+    if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+        return;
+    }
+
+    $session_reg = WC()->session->get( 'vehicle_reg_number', '' );
+    if ( ! empty( $session_reg ) ) {
+        return;
+    }
+
+    if ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+        $validated  = vehicle_validate_reg_number( $cookie_reg );
+        if ( $validated ) {
+            WC()->session->set( 'vehicle_reg_number', $validated );
+        }
+    }
+}
+add_action( 'wp_login', 'vehicle_transfer_reg_to_session', 10, 2 );
+
+/* WooCommerce logs a newly-registered customer in directly (it does not
+ * always fire the 'wp_login' action), so the cookie → session transfer
+ * is repeated here on successful registration as well. This is what
+ * carries the registration number from the hero input, through sign-up,
+ * to the checkout page. */
+function vehicle_transfer_reg_to_session_on_register( $customer_id ) {
+    if ( ! function_exists( 'WC' ) || ! WC()->session ) {
+        return;
+    }
+
+    $session_reg = WC()->session->get( 'vehicle_reg_number', '' );
+    if ( ! empty( $session_reg ) ) {
+        return;
+    }
+
+    if ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $cookie_reg = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+        $validated  = vehicle_validate_reg_number( $cookie_reg );
+        if ( $validated ) {
+            WC()->session->set( 'vehicle_reg_number', $validated );
+        }
+    }
+}
+add_action( 'woocommerce_created_customer', 'vehicle_transfer_reg_to_session_on_register', 10, 1 );
+
+
+/* ── Add the report product to the cart for a given, already-validated
+ * registration number. Shared by the AJAX "check vehicle" handler and
+ * the post-signup/login redirect, so the cart actually has the report
+ * in it by the time a brand-new customer reaches checkout. ── */
+function vehicle_add_report_product_to_cart( $reg_number ) {
+    if ( ! class_exists( 'WooCommerce' ) || ! WC()->cart ) {
+        return false;
+    }
+
+    $product_id = get_option( 'vehicle_report_product_id' );
+    if ( ! $product_id || get_post_status( $product_id ) !== 'publish' ) {
+        return false;
+    }
+
+    WC()->cart->empty_cart();
+
+    if ( WC()->session ) {
+        WC()->session->set( 'vehicle_reg_number', $reg_number );
+    }
+
+    return (bool) WC()->cart->add_to_cart( $product_id );
+}
+
+
+/* ── Add Report to Cart via AJAX ── */
+function vehicle_add_report_to_cart() {
+    check_ajax_referer( 'vehicle_add_to_cart', 'nonce' );
+
+    if ( ! class_exists( 'WooCommerce' ) ) {
+        wp_send_json_error( array( 'message' => 'Shop is not available at the moment.' ) );
+    }
+
+    $reg_number = sanitize_text_field( wp_unslash( $_POST['reg_number'] ?? '' ) );
+    $reg_number = vehicle_validate_reg_number( $reg_number );
+
+    if ( ! $reg_number ) {
+        wp_send_json_error( array( 'message' => 'Please enter a valid UK registration number.' ) );
+    }
+
+    if ( ! vehicle_add_report_product_to_cart( $reg_number ) ) {
+        wp_send_json_error( array( 'message' => 'Could not add report to cart. Please try again.' ) );
+    }
+
+    wp_send_json_success( array(
+        'message'     => 'Redirecting to checkout…',
+        'checkoutUrl' => wc_get_checkout_url(),
+    ) );
+}
+add_action( 'wp_ajax_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
+add_action( 'wp_ajax_nopriv_vehicle_add_to_cart', 'vehicle_add_report_to_cart' );
+
+
+/* ── Display Reg Number on Checkout Page ── */
+function vehicle_checkout_reg_display() {
+    $reg = '';
+
+    if ( function_exists( 'WC' ) && WC()->session ) {
+        $reg = WC()->session->get( 'vehicle_reg_number', '' );
+    }
+
+    if ( empty( $reg ) ) {
+        return;
+    }
+    ?>
+    <div class="vehicle-checkout-reg">
+        <h3>Vehicle Registration</h3>
+        <div class="vehicle-checkout-reg__plate">
+            <span class="vehicle-checkout-reg__badge">GB</span>
+            <span class="vehicle-checkout-reg__number"><?php echo esc_html( $reg ); ?></span>
+        </div>
+        <p class="vehicle-checkout-reg__note">This registration number will be attached to your order.</p>
+    </div>
+    <?php
+}
+add_action( 'woocommerce_before_order_notes', 'vehicle_checkout_reg_display' );
+
+
+/* ── Save Reg Number as Order Meta (WC session is authoritative) ── */
+function vehicle_save_order_reg_meta( $order, $data ) {
+    $reg = '';
+
+    if ( function_exists( 'WC' ) && WC()->session ) {
+        $reg = WC()->session->get( 'vehicle_reg_number', '' );
+    }
+
+    if ( ! empty( $reg ) ) {
+        $validated = vehicle_validate_reg_number( $reg );
+        if ( $validated ) {
+            $order->update_meta_data( '_vehicle_reg_number', $validated );
+        }
+    }
+}
+add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 10, 2 );
+
+
+/* ── Clear Stored Reg After Successful Order ── */
+function vehicle_clear_reg_after_order( $order_id ) {
+    $order = wc_get_order( $order_id );
+    if ( ! $order || $order->has_status( array( 'failed', 'cancelled' ) ) ) {
+        return;
+    }
+
+    if ( function_exists( 'WC' ) && WC()->session ) {
+        WC()->session->set( 'vehicle_reg_number', '' );
+    }
+    setcookie( 'vehicle_reg_number', '', time() - 3600, COOKIEPATH, COOKIE_DOMAIN, is_ssl(), false );
+}
+add_action( 'woocommerce_thankyou', 'vehicle_clear_reg_after_order' );
+
+
+/* ── Display Reg on Thank-You Page ── */
+function vehicle_thankyou_reg_display( $order_id ) {
+    $order = wc_get_order( $order_id );
+    if ( ! $order ) {
+        return;
+    }
+
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( empty( $reg ) ) {
+        return;
+    }
+    ?>
+    <div class="vehicle-thankyou-reg">
+        <p class="vehicle-thankyou-reg__label">Vehicle Registration Number</p>
+        <div class="vehicle-thankyou-reg__plate">
+            <span class="vehicle-thankyou-reg__badge">GB</span>
+            <span class="vehicle-thankyou-reg__number"><?php echo esc_html( $reg ); ?></span>
+        </div>
+        <p class="vehicle-thankyou-reg__note">Our team will prepare your report and send it to your email address.</p>
+    </div>
+    <?php
+}
+add_action( 'woocommerce_thankyou', 'vehicle_thankyou_reg_display' );
+
+
+/* ── Display Reg in Admin Order Detail ── */
+function vehicle_admin_order_reg_display( $order ) {
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( empty( $reg ) ) {
+        return;
+    }
+
+    echo '<div style="margin-top:16px;padding:12px 16px;background:#e8f9f0;border:2px solid #0b1a2b;border-radius:8px;display:inline-block;">';
+    echo '<strong style="color:#0b1a2b;">Vehicle Registration:</strong> ';
+    echo '<span style="font-family:monospace;font-size:1.15em;font-weight:bold;letter-spacing:0.08em;color:#0b1a2b;">' . esc_html( $reg ) . '</span>';
+    echo '</div>';
+}
+add_action( 'woocommerce_admin_order_data_after_billing_address', 'vehicle_admin_order_reg_display' );
+
+
+/* ── Declare HPOS Compatibility ── */
+function vehicle_declare_hpos_compat() {
+    if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+        \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+    }
+}
+add_action( 'before_woocommerce_init', 'vehicle_declare_hpos_compat' );
+
+
+/* ── Add Reg Column to Admin Orders List (Legacy + HPOS) ── */
+function vehicle_admin_orders_column( $columns ) {
+    $reordered = array();
+    foreach ( $columns as $key => $label ) {
+        $reordered[ $key ] = $label;
+        if ( $key === 'order_status' ) {
+            $reordered['vehicle_reg'] = 'Vehicle Reg';
+        }
+    }
+    return $reordered;
+}
+add_filter( 'manage_edit-shop_order_columns', 'vehicle_admin_orders_column' );
+add_filter( 'manage_woocommerce_page_wc-orders_columns', 'vehicle_admin_orders_column' );
+
+function vehicle_admin_orders_column_content( $column, $post_id ) {
+    if ( $column !== 'vehicle_reg' ) {
+        return;
+    }
+    $order = wc_get_order( $post_id );
+    $reg   = $order ? $order->get_meta( '_vehicle_reg_number' ) : '';
+    if ( $reg ) {
+        echo '<span style="font-family:monospace;font-weight:bold;letter-spacing:0.05em;">' . esc_html( $reg ) . '</span>';
+    } else {
+        echo '—';
+    }
+}
+add_action( 'manage_shop_order_posts_custom_column', 'vehicle_admin_orders_column_content', 10, 2 );
+
+function vehicle_hpos_orders_column_content( $column, $order ) {
+    if ( $column !== 'vehicle_reg' ) {
+        return;
+    }
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( $reg ) {
+        echo '<span style="font-family:monospace;font-weight:bold;letter-spacing:0.05em;">' . esc_html( $reg ) . '</span>';
+    } else {
+        echo '—';
+    }
+}
+add_action( 'manage_woocommerce_page_wc-orders_custom_column', 'vehicle_hpos_orders_column_content', 10, 2 );
+
+
+/* ── Include Reg Number in WooCommerce Order Emails ── */
+function vehicle_email_reg_number( $order, $sent_to_admin, $plain_text ) {
+    $reg = $order->get_meta( '_vehicle_reg_number' );
+    if ( empty( $reg ) ) {
+        return;
+    }
+
+    if ( $plain_text ) {
+        echo "\nVehicle Registration: " . esc_html( $reg ) . "\n";
+        return;
+    }
+
+    echo '<div style="margin:16px 0;padding:16px;background:#e8f9f0;border:2px solid #0b1a2b;border-radius:10px;text-align:center;">';
+    echo '<p style="margin:0 0 4px;font-size:12px;color:#555;">Vehicle Registration Number</p>';
+    echo '<p style="margin:0;font-family:monospace;font-size:20px;font-weight:bold;letter-spacing:0.08em;color:#0b1a2b;">' . esc_html( $reg ) . '</p>';
+    echo '</div>';
+}
+add_action( 'woocommerce_email_after_order_table', 'vehicle_email_reg_number', 10, 3 );
+
+
+/* ── WooCommerce My Account: redirect after login/signup straight to checkout ──
+ * This is the "input a reg number → sign up → checkout" journey. The WC
+ * session is the authoritative place the reg number lives once it's
+ * there, but on the very request that creates the session (immediately
+ * after signup) a browser may not have round-tripped the session cookie
+ * yet, so the plain cookie set at the hero input is trusted here too —
+ * it was set moments earlier in the same browser and is the signal that
+ * a report purchase is in progress. Either source sends the customer to
+ * checkout instead of back to My Account. */
+function vehicle_wc_login_redirect( $redirect, $user = null ) {
+    if ( ! function_exists( 'WC' ) ) {
+        return $redirect;
+    }
+
+    $reg_number = '';
+
+    if ( WC()->session && WC()->session->get( 'vehicle_reg_number' ) ) {
+        $reg_number = WC()->session->get( 'vehicle_reg_number' );
+    } elseif ( ! empty( $_COOKIE['vehicle_reg_number'] ) ) {
+        $reg_number = sanitize_text_field( wp_unslash( $_COOKIE['vehicle_reg_number'] ) );
+    }
+
+    $reg_number = vehicle_validate_reg_number( $reg_number );
+
+    if ( $reg_number && is_user_logged_in() && vehicle_add_report_product_to_cart( $reg_number ) ) {
+        return wc_get_checkout_url();
+    }
+
+    return $redirect;
+}
+add_filter( 'woocommerce_login_redirect', 'vehicle_wc_login_redirect', 10, 2 );
+add_filter( 'woocommerce_registration_redirect', 'vehicle_wc_login_redirect', 10, 2 );
+
+/* Make sure a new customer is logged straight in after signing up
+ * (rather than being sent back to the login form), since the checkout
+ * redirect above only helps a customer who is actually authenticated. */
+add_filter( 'woocommerce_registration_auth_new_customers', '__return_true' );
+
+
+/* ── Redirect wp-login.php to WooCommerce My Account ── */
+function vehicle_redirect_login_page() {
+    $page = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '';
+
+    if ( strpos( $page, 'wp-login.php' ) === false ) {
+        return;
+    }
+
+    if ( is_user_logged_in() && strpos( $page, 'action=logout' ) === false ) {
+        wp_safe_redirect( home_url( '/' ) );
+        exit;
+    }
+
+    $myaccount_url = vehicle_get_myaccount_url();
+    $action        = isset( $_GET['action'] ) ? $_GET['action'] : '';
+
+    if ( empty( $action ) && $_SERVER['REQUEST_METHOD'] === 'GET' ) {
+        wp_safe_redirect( $myaccount_url );
+        exit;
+    }
+
+    if ( $action === 'register' ) {
+        wp_safe_redirect( $myaccount_url );
+        exit;
+    }
+}
+add_action( 'init', 'vehicle_redirect_login_page' );
