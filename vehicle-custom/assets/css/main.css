@@ -130,6 +130,7 @@ ul { list-style: none; }
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+  width: 200px;
   max-height: 100%;
   overflow: hidden;
   font-weight: 700;
@@ -162,8 +163,8 @@ ul { list-style: none; }
  * or shifts layout while loading. */
 .logo-img {
   display: block;
-  width: 117px;
-  height: 44px;
+  width: 200px;
+  height: 75px;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
@@ -3623,9 +3624,3 @@ input.vehicle-checkout-reg-field::placeholder {
 
 .entry__content p { margin-bottom: 16px; }
 
-.logo-img {
-	width:200px
-}
-.logo img{
-	width:200px
-}

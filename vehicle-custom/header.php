@@ -19,7 +19,7 @@
 <header class="site-header" id="siteHeader">
     <nav class="nav-inner">
         <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="logo">
-            <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo-dark.png' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img" width="117" height="44">
+            <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo-dark.png' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img" width="200" height="75">
         </a>
 
         <div class="nav-links" id="navLinks">

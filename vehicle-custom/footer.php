@@ -5,7 +5,7 @@
         <div class="footer-top">
             <div class="footer-brand">
                 <a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="logo">
-                    <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo-dark.png' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img" width="117" height="44">
+                    <img src="<?php echo esc_url( VEHICLE_THEME_URI . '/assets/images/logo-dark.png' ); ?>" alt="<?php bloginfo( 'name' ); ?>" class="logo-img" width="200" height="75">
                 </a>
                 <p>UK vehicle history reports for private buyers and independent dealers. One payment, one readable PDF.</p>
                 <p style="margin-top:8px; font-size:0.8rem;">Independent vehicle data service. Not affiliated with DVLA or DVSA.</p>
