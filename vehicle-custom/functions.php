@@ -472,6 +472,7 @@ function vehicle_render_resend_to_setting() {
 function vehicle_send_via_resend( $to, $subject, $html, $text = '', $reply_to = '' ) {
     $api_key = trim( (string) get_option( 'vehicle_resend_api_key', '' ) );
     if ( empty( $api_key ) || empty( $to ) ) {
+        error_log( 'Resend not sent: ' . ( empty( $api_key ) ? 'API key missing in Settings > General' : 'recipient email missing' ) );
         return false;
     }
 
@@ -503,11 +504,16 @@ function vehicle_send_via_resend( $to, $subject, $html, $text = '', $reply_to = 
     ) );
 
     if ( is_wp_error( $response ) ) {
+        error_log( 'Resend request failed: ' . $response->get_error_message() );
         return false;
     }
 
     $code = wp_remote_retrieve_response_code( $response );
-    return $code >= 200 && $code < 300;
+    if ( $code < 200 || $code >= 300 ) {
+        error_log( 'Resend rejected email (HTTP ' . $code . '): ' . wp_remote_retrieve_body( $response ) );
+        return false;
+    }
+    return true;
 }
 
 /* Where contact/pre-checkout notification emails are delivered. */
