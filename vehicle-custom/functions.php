@@ -638,62 +638,70 @@ add_action( 'woocommerce_checkout_create_order', 'vehicle_save_order_reg_meta', 
  * brand-new customer and one who is already signed in — neither can
  * reach checkout without passing through this step first. */
 function vehicle_handle_details_form_submit() {
-    if ( empty( $_POST['vehicle_details_submit'] ) ) {
+    if ( empty( $_POST['vehicle_details_submit'] ) || ! function_exists( 'WC' ) ) {
         return;
     }
 
-    if ( ! isset( $_POST['vehicle_details_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['vehicle_details_nonce'] ), 'vehicle_details_submit' ) ) {
-        wc_add_notice( 'Your session expired — please try again.', 'error' );
+    try {
+        if ( ! isset( $_POST['vehicle_details_nonce'] ) || ! wp_verify_nonce( wp_unslash( $_POST['vehicle_details_nonce'] ), 'vehicle_details_submit' ) ) {
+            wc_add_notice( 'Your session expired — please try again.', 'error' );
+            return;
+        }
+
+        $full_name = sanitize_text_field( wp_unslash( $_POST['vehicle_full_name'] ?? '' ) );
+        $email     = sanitize_email( wp_unslash( $_POST['vehicle_email'] ?? '' ) );
+        $phone     = sanitize_text_field( wp_unslash( $_POST['vehicle_phone'] ?? '' ) );
+        $reg       = vehicle_validate_reg_number( sanitize_text_field( wp_unslash( $_POST['vehicle_reg_number'] ?? '' ) ) );
+
+        if ( empty( $full_name ) ) {
+            wc_add_notice( 'Please enter your full name.', 'error' );
+        }
+        if ( empty( $email ) || ! is_email( $email ) ) {
+            wc_add_notice( 'Please enter a valid email address.', 'error' );
+        }
+        if ( empty( $phone ) ) {
+            wc_add_notice( 'Please enter a phone number.', 'error' );
+        }
+        if ( empty( $reg ) ) {
+            wc_add_notice( 'Please enter a valid UK registration number.', 'error' );
+        }
+
+        if ( wc_notice_count( 'error' ) > 0 ) {
+            return;
+        }
+
+        if ( ! vehicle_add_report_product_to_cart( $reg ) ) {
+            wc_add_notice( 'Could not add the report to your cart. Please try again.', 'error' );
+            return;
+        }
+
+        $session = WC()->session;
+        if ( $session ) {
+            $session->set( 'vehicle_full_name', $full_name );
+            $session->set( 'vehicle_email', $email );
+            $session->set( 'vehicle_phone', $phone );
+            $session->set( 'vehicle_details_complete', 1 );
+        }
+
+        $customer = WC()->customer;
+        if ( $customer ) {
+            $name_parts = explode( ' ', $full_name, 2 );
+            $customer->set_billing_first_name( $name_parts[0] );
+            $customer->set_billing_last_name( $name_parts[1] ?? '' );
+            $customer->set_billing_email( $email );
+            $customer->set_billing_phone( $phone );
+            $customer->save();
+        }
+
+        vehicle_notify_details_submitted( $full_name, $email, $phone, $reg );
+
+        wp_safe_redirect( wc_get_checkout_url() );
+        exit;
+    } catch ( \Throwable $e ) {
+        error_log( 'vehicle_handle_details_form_submit error: ' . $e->getMessage() );
+        wc_add_notice( 'Something went wrong — please try again.', 'error' );
         return;
     }
-
-    $full_name = sanitize_text_field( wp_unslash( $_POST['vehicle_full_name'] ?? '' ) );
-    $email     = sanitize_email( wp_unslash( $_POST['vehicle_email'] ?? '' ) );
-    $phone     = sanitize_text_field( wp_unslash( $_POST['vehicle_phone'] ?? '' ) );
-    $reg       = vehicle_validate_reg_number( sanitize_text_field( wp_unslash( $_POST['vehicle_reg_number'] ?? '' ) ) );
-
-    if ( empty( $full_name ) ) {
-        wc_add_notice( 'Please enter your full name.', 'error' );
-    }
-    if ( empty( $email ) || ! is_email( $email ) ) {
-        wc_add_notice( 'Please enter a valid email address.', 'error' );
-    }
-    if ( empty( $phone ) ) {
-        wc_add_notice( 'Please enter a phone number.', 'error' );
-    }
-    if ( empty( $reg ) ) {
-        wc_add_notice( 'Please enter a valid UK registration number.', 'error' );
-    }
-
-    if ( wc_notice_count( 'error' ) > 0 ) {
-        return;
-    }
-
-    if ( ! vehicle_add_report_product_to_cart( $reg ) ) {
-        wc_add_notice( 'Could not add the report to your cart. Please try again.', 'error' );
-        return;
-    }
-
-    if ( WC()->session ) {
-        WC()->session->set( 'vehicle_full_name', $full_name );
-        WC()->session->set( 'vehicle_email', $email );
-        WC()->session->set( 'vehicle_phone', $phone );
-        WC()->session->set( 'vehicle_details_complete', 1 );
-    }
-
-    if ( WC()->customer ) {
-        $name_parts = explode( ' ', $full_name, 2 );
-        WC()->customer->set_billing_first_name( $name_parts[0] );
-        WC()->customer->set_billing_last_name( $name_parts[1] ?? '' );
-        WC()->customer->set_billing_email( $email );
-        WC()->customer->set_billing_phone( $phone );
-        WC()->customer->save();
-    }
-
-    vehicle_notify_details_submitted( $full_name, $email, $phone, $reg );
-
-    wp_safe_redirect( wc_get_checkout_url() );
-    exit;
 }
 
 /* ── Notify the business (via Resend) the moment the pre-checkout
@@ -734,20 +742,32 @@ add_action( 'template_redirect', 'vehicle_handle_details_form_submit' );
  * reaches the checkout page until the mandatory details form has been
  * submitted in this session. */
 function vehicle_checkout_gate() {
-    if ( ! function_exists( 'is_checkout' ) || ! is_checkout() || is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'order-pay' ) ) {
+    try {
+        if ( ! function_exists( 'WC' ) || ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
+            return;
+        }
+        if ( is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'order-pay' ) ) {
+            return;
+        }
+
+        if ( ! empty( $_POST['vehicle_details_submit'] ) ) {
+            return;
+        }
+
+        $session = WC()->session;
+        if ( $session && $session->get( 'vehicle_details_complete' ) ) {
+            return;
+        }
+
+        $redirect_url = vehicle_get_details_url();
+        if ( $redirect_url ) {
+            wp_safe_redirect( $redirect_url );
+            exit;
+        }
+    } catch ( \Throwable $e ) {
+        error_log( 'vehicle_checkout_gate error: ' . $e->getMessage() );
         return;
     }
-
-    if ( ! empty( $_POST['vehicle_details_submit'] ) ) {
-        return;
-    }
-
-    if ( WC()->session && WC()->session->get( 'vehicle_details_complete' ) ) {
-        return;
-    }
-
-    wp_safe_redirect( vehicle_get_details_url() );
-    exit;
 }
 add_action( 'template_redirect', 'vehicle_checkout_gate', 20 );
 
