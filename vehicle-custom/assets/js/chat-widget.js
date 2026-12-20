@@ -1,8 +1,9 @@
 /**
  * MotorValidate — Chat Widget
  * Talks to a separately-hosted Node.js assistant (see functions.php,
- * vehicle_enqueue_chat_widget()). Closed by default; opens on bubble
- * click, closes on the × inside the panel.
+ * vehicle_enqueue_chat_widget(), which sets window.MOTORVALIDATE_CHAT_API).
+ * Closed by default; opens on bubble click, closes on the × inside the
+ * panel, the Escape key, or a click outside the panel.
  */
 (function () {
   var API_URL = window.MOTORVALIDATE_CHAT_API || '/api/chat';
@@ -17,7 +18,7 @@
   var root = document.createElement('div');
   root.id = 'mv-chat-root';
   root.innerHTML =
-    '<button id="mv-chat-toggle" aria-label="Open chat">' +
+    '<button id="mv-chat-toggle" aria-label="Open chat" aria-expanded="false">' +
     '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' +
     '</button>' +
     '<div id="mv-chat-panel" hidden>' +
@@ -57,17 +58,28 @@
   }
 
   toggleBtn.addEventListener('click', function () {
-    open = !open;
+    setOpen(!open);
+  });
+  closeBtn.addEventListener('click', function () {
+    setOpen(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && open) setOpen(false);
+  });
+  document.addEventListener('click', function (e) {
+    if (open && !root.contains(e.target)) setOpen(false);
+  });
+
+  function setOpen(next) {
+    open = next;
     panel.hidden = !open;
+    toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggleBtn.setAttribute('aria-label', open ? 'Close chat' : 'Open chat');
     if (open) {
       input.focus();
       scrollToBottom();
     }
-  });
-  closeBtn.addEventListener('click', function () {
-    open = false;
-    panel.hidden = true;
-  });
+  }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
