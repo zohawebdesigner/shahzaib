@@ -937,10 +937,21 @@ add_action( 'woocommerce_email_after_order_table', 'vehicle_email_reg_number', 1
  * The journey is input → details form → checkout, with no account
  * creation or login step at all. Force WooCommerce's guest-checkout
  * settings so the checkout page never asks anyone to sign in or
- * register, regardless of what's saved in wp-admin. */
-add_filter( 'option_woocommerce_enable_guest_checkout', '__return_yes' );
-add_filter( 'option_woocommerce_enable_checkout_login_reminder', '__return_no' );
-add_filter( 'option_woocommerce_enable_signup_and_login_from_checkout', '__return_no' );
+ * register, regardless of what's saved in wp-admin.
+ *
+ * These options are stored as the strings 'yes'/'no', so the filter
+ * callbacks must return those strings. WordPress has no __return_yes/
+ * __return_no helpers (only __return_true/__return_false), so we use
+ * our own tiny callbacks. */
+function vehicle_return_yes() {
+    return 'yes';
+}
+function vehicle_return_no() {
+    return 'no';
+}
+add_filter( 'option_woocommerce_enable_guest_checkout', 'vehicle_return_yes' );
+add_filter( 'option_woocommerce_enable_checkout_login_reminder', 'vehicle_return_no' );
+add_filter( 'option_woocommerce_enable_signup_and_login_from_checkout', 'vehicle_return_no' );
 
 
 /* ── There is no account area or login on this site at all ──
