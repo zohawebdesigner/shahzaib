@@ -25,7 +25,7 @@
                     </div>
                     <div class="hero-meta-item">
                         <strong>PDF by email</strong>
-                        Usually within 1 business day
+                        Usually within 45 minutes
                     </div>
                     <div class="hero-meta-item">
                         <strong>All UK marques</strong>
@@ -235,7 +235,7 @@
             <div class="step-card">
                 <div class="step-num">4</div>
                 <h3>Read the report</h3>
-                <p>The PDF is emailed to you, usually within 1 business day.</p>
+                <p>The PDF is emailed to you, usually within 45 minutes.</p>
             </div>
         </div>
     </div>
@@ -279,7 +279,7 @@
                 </div>
                 <div class="why-choose-stats">
                     <div class="why-choose-stat">
-                        <div class="why-choose-stat-num">1 day</div>
+                        <div class="why-choose-stat-num">45 min</div>
                         <div class="why-choose-stat-label">Usual Delivery</div>
                     </div>
                     <div class="why-choose-stat">
@@ -424,7 +424,7 @@
 
                 <div class="faq-contact-box">
                     <h3>Ask before you order</h3>
-                    <p>Questions about a report, a payment, or the data itself. Replies are typically within one business day.</p>
+                    <p>Questions about a report, a payment, or the data itself. Replies are typically within 45 minutes.</p>
                     <p><a href="mailto:info@motorvalidate.co.uk">info@motorvalidate.co.uk</a></p>
                     <a href="<?php echo esc_url( home_url( '/contact' ) ); ?>" class="faq-contact-btn">Send a message</a>
                 </div>
@@ -455,7 +455,7 @@
                         <span class="faq-icon"></span>
                     </button>
                     <div class="faq-answer">
-                        <div class="faq-answer-inner">Each report is compiled by our team and is usually emailed to you within 1 business day as a PDF you can keep, print, or forward. On busier days it can take a little longer.</div>
+                        <div class="faq-answer-inner">Each report is compiled by our team and is usually emailed to you within 45 minutes as a PDF you can keep, print, or forward. On busier days it can take a little longer.</div>
                     </div>
                 </div>
                 <div class="faq-item">

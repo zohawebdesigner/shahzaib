@@ -10,7 +10,7 @@ get_header();
         <div class="page-hero-content">
             <div class="page-breadcrumb"><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Home</a> / Contact</div>
             <h1>Get in touch with the team.</h1>
-            <p>Questions about a report, a payment, or the data we use. Replies are typically within one business day.</p>
+            <p>Questions about a report, a payment, or the data we use. Replies are typically within 45 minutes.</p>
         </div>
     </div>
 </section>
@@ -59,7 +59,7 @@ get_header();
 
             <div class="contact-form-box reveal-right">
                 <h3 style="font-size:1.5rem; color:var(--navy); margin-bottom:8px;">Send us a message</h3>
-                <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:28px;">Fill in the form and we will get back to you within one business day.</p>
+                <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:28px;">Fill in the form and we will get back to you within 45 minutes.</p>
 
                 <?php
                 $contact_shortcode = get_option( 'vehicle_contact_form_shortcode', '' );

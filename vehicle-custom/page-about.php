@@ -27,7 +27,7 @@ get_header();
                 <div class="stat-label">One-off payment, no subscription</div>
             </div>
             <div class="stat-item">
-                <div class="stat-num" data-count="1" data-suffix=" day" data-prefix="">1 day</div>
+                <div class="stat-num" data-count="45" data-suffix=" min" data-prefix="">45 min</div>
                 <div class="stat-label">Usual delivery time</div>
             </div>
             <div class="stat-item">
@@ -97,7 +97,7 @@ get_header();
                     <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                 </div>
                 <h3>Prompt, honest turnaround</h3>
-                <p>Reports are compiled by our team and are usually emailed within 1 business day — not an instant, automated result.</p>
+                <p>Reports are compiled by our team and are usually emailed within 45 minutes — not an instant, automated result.</p>
             </div>
             <div class="value-card">
                 <div class="value-icon">

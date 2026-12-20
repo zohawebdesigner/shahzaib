@@ -1,5 +1,5 @@
 /**
- * MotorValidate — Chat Widget
+ * MotorInspect — Chat Widget
  * Talks to a separately-hosted Node.js assistant (see functions.php,
  * vehicle_enqueue_chat_widget(), which sets window.MOTORVALIDATE_CHAT_API).
  * Closed by default; opens on bubble click, closes on the × inside the
@@ -24,7 +24,7 @@
     '<div id="mv-chat-panel" hidden>' +
     '  <div id="mv-chat-header">' +
     '    <div>' +
-    '      <strong>MotorValidate Assistant</strong>' +
+    '      <strong>MotorInspect Assistant</strong>' +
     '      <div id="mv-chat-subtitle">Ask about reports, pricing &amp; coverage</div>' +
     '    </div>' +
     '    <button id="mv-chat-close" aria-label="Close chat">&times;</button>' +
@@ -49,7 +49,7 @@
   if (history.length === 0) {
     addMessage(
       'assistant',
-      "Hi! I'm the MotorValidate assistant. Ask me anything about our vehicle history reports — pricing, what's covered, how long it takes, or how to get started."
+      "Hi! I'm the MotorInspect assistant. Ask me anything about our vehicle history reports — pricing, what's covered, how long it takes, or how to get started."
     );
   } else {
     history.forEach(function (m) {
@@ -116,7 +116,7 @@
           addMessage(
             'assistant',
             result.data.error ||
-              'Sorry, something went wrong. Please try again or contact info@motorvalidate.co.uk.'
+              'Sorry, something went wrong. Please try again or contact support@motorinspect.co.uk.'
           );
         }
       })
